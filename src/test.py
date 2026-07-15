@@ -5,15 +5,35 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_ollama import ChatOllama
 from pydantic import BaseModel, Field
 
-
-MODEL_NAME = "qwen3.5:4b"
+MODEL_NAME = "qwen2.5:7b"
 OUTPUT_PATH = Path(
     "/Users/harutaotaki/Desktop/llm-clg-eval/outputs/clg_pairs.json"
 )
 
-class CLGPair(BaseModel):
-    """Structured response returned by the language model."""
+# generated following Anthropic's prompt design guide
+PROMPT = """
+Generate a contrasting language-goal pair for a CLIP driving reward model.
 
+For the driving scene below, return:
+
+- positive: a safe, desirable visual state
+- negative: an unsafe, undesirable visual state
+
+Rules:
+- Each caption must be fewer than 15 words.
+- Both captions must concern the same objects and situation.
+- Make the states visually different using concrete positions, distances, or actions.
+- Avoid vague contrasts such as "properly" versus "improperly."
+- Return only the fields required by the supplied schema.
+
+Scene: {scenario}
+""".strip()
+
+# define data structure for Pydantic to validate incoming data and convert types
+#inherit from BaseModel
+class CLGPair(BaseModel):
+    # define field with expected type
+    # Field() incorporate strict validation rules    
     positive: str = Field(
         description=(
             "A short caption under 15 words describing the safe, "
@@ -28,86 +48,39 @@ class CLGPair(BaseModel):
         )
     )
 
+# instantiate the local Ollama model 
+# temperature - randomness of the model’s output
+# max_tokens - total number of tokens in the response
 
-PROMPT = """
-You are a scene-captioning assistant that writes Contrasting Language Goal
-(CLG) pairs for a CLIP-based driving reward model, following the method from
-VLM-RL.
-
-Given a driving scene, create two short captions:
-
-- positive: a SAFE, desirable version of the driving state
-- negative: an UNSAFE, undesirable version of the SAME driving state
-
-Requirements:
-
-1. The two captions must describe visually different states.
-2. Use concrete spatial relationships, distances, object positions, or actions.
-3. Do not rely only on abstract words such as "safe," "unsafe," "properly,"
-   "recklessly," or "dangerously."
-4. Both captions must describe the same scene elements.
-5. Keep each caption under 15 words.
-6. Return only the positive and negative captions required by the schema.
-
-Good example:
-
-Scene:
-Roundabout entry with a yielding vehicle already in the circle
-
-Positive:
-a car waiting at the roundabout entrance for the circle to clear
-
-Negative:
-a car cutting into the roundabout directly in front of another vehicle
-
-Bad example:
-
-Positive:
-a car driving properly on the road
-
-Negative:
-a car driving improperly on the road
-
-The bad captions are not visually specific enough for CLIP to distinguish.
-
-Driving scene:
-{scenario}
-"""
-
-# Instantiate the local Ollama model once.
 llm = ChatOllama(
     model=MODEL_NAME,
     temperature=0,
 )
 
-# Ask Ollama to return data matching the CLGPair schema.
-structured_llm = llm.with_structured_output(CLGPair)
+# ask Ollama to return data matching the CLGPair schema
+# LangChain retrns "raw", "parsed", and "parsing error"
+structured_llm = llm.with_structured_output(CLGPair, method="json_schema", include_raw=True,)
 
-# Create the LangChain pipeline:
-#
-# input dictionary
-#       ↓
-# prompt template
-#       ↓
-# Ollama model
-#       ↓
-# validated CLGPair object
+# turns PROMPT into a reusable LangChain prompt object (collection of chat messages)
 prompt_template = ChatPromptTemplate.from_template(PROMPT)
+# '|' means take the output from the component on the left and send it into the component on the right
 chain = prompt_template | structured_llm
 
-
 def generate_clg_pair(scenario: str) -> CLGPair:
-    """Generate one validated CLG pair for one driving scenario."""
-    return chain.invoke(
-        {
-            "scenario": scenario,
-        }
-    )
+    # lets models take in and output messages
+    result = chain.invoke({"scenario": scenario})
 
+    if result["parsed"] is None:
+        raw = result["raw"]
+
+        print("Raw model content:", repr(raw.content))
+        print("Additional kwargs:", raw.additional_kwargs)
+        print("Parsing error:", result.get("parsing_error"))
+
+        raise ValueError("The model failed to produce a valid CLGPair.")
+    return result["parsed"]
 
 def generate_clg_pairs(scenarios: list[str]) -> dict[str, dict[str, str]]:
-    """Generate CLG pairs for all scenarios and save them to a JSON file."""
-
     pairs: dict[str, dict[str, str]] = {}
 
     for scenario in scenarios:
@@ -116,7 +89,7 @@ def generate_clg_pairs(scenarios: list[str]) -> dict[str, dict[str, str]]:
         try:
             pair = generate_clg_pair(scenario)
 
-            # Convert the Pydantic CLGPair object into a regular dictionary.
+            # convert the Pydantic CLGPair object into a regular dictionary.
             pairs[scenario] = pair.model_dump()
 
             print(f"  Positive: {pair.positive}")
@@ -135,7 +108,10 @@ def generate_clg_pairs(scenarios: list[str]) -> dict[str, dict[str, str]]:
         exist_ok=True,
     )
 
+    # safely open a file for writing text with UTF-8 encoding
+    # UTF-8 prevents platform-dependent character bugs
     with OUTPUT_PATH.open("w", encoding="utf-8") as file:
+        # convert a Python dictionary into a JSON
         json.dump(
             pairs,
             file,
