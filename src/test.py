@@ -179,14 +179,17 @@ def valid_token_length(positive: str, negative: str, tokenizer=tokenizer) -> boo
     n_len = tokenizer(negative).shape[1]
     return p_len <= 77 and n_len <= 77
 
-# def embedding_separation(pair: dict) -> float:
-#     """Cosine similarity between positive and negative TEXT embeddings (not vs image)."""
-#     with torch.no_grad():
-#         text_t = _clip_tokenizer([pair["positive"], pair["negative"]])
-#         txt_feat = _clip_model.encode_text(text_t)
-#         txt_feat /= txt_feat.norm(dim=-1, keepdim=True)
-#         sim = (txt_feat[0] @ txt_feat[1]).item()
-#     return sim  # lower = better separated; VLM-RL's own pair is your baseline reference
+def embedding_separation(positive: str, negative: str) -> float:
+    # cheap test to catch failure mode 
+    #  if the positive and negative captions themselves are already collapsed 
+    #  near each other in CLIP's space, no image is going to be discriminable against that pair
+    with torch.no_grad():
+        text = tokenizer(positive, negative)
+        text_features = model.encode_text(text)
+        text_features /= text_features.norm(dim=-1, keepdim=True)
+        cosine_similarity = (text_features[0] @ text_features[1]).item()
+    # lower enatils better seperation
+    return cosine_similarity 
 
 
 def main() -> None:
