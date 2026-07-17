@@ -13,6 +13,9 @@ MODEL_NAME = "qwen2.5:7b"
 OUTPUT_PATH = Path(
     "/Users/harutaotaki/Desktop/llm-clg-eval/outputs/clg_pairs.json"
 )
+DATA_PATH = Path(
+    "/Users/harutaotaki/Desktop/llm-clg-eval/outputs/"
+)
 
 # generated following Anthropic's prompt design guide
 PROMPT = """
@@ -137,12 +140,14 @@ model.eval()
 # converts strings into tokens for CLIP
 tokenizer = open_clip.get_tokenizer('ViT-B-32')
 
-def evaluate_pairs(image, positive: str, negative: str) -> float: 
+def evaluate_pair(image, positive: str, negative: str) -> float: 
     # preprocess image 
     # Pytorch expects batches, one image is treated as a batch through unsqueeze()
-    image = preprocess(Image.open("docs/CLIP.png")).unsqueeze(0)
+    image = preprocess(image).unsqueeze(0)
     # tokenize text
     text = tokenizer([positive, negative])
+    print(f"CLG pair token length validity: {valid_token_length(positive, negative, tokenizer)}")
+
     # disable gradients as this is not training, meaning no need for keeping intermediate activations for backpropagation
     with torch.no_grad():
         # encode image to an embedding, a point in high-dimensional semantic space
@@ -159,6 +164,30 @@ def evaluate_pairs(image, positive: str, negative: str) -> float:
         # item extracts a Python scalar from a PyTorch tensor that contains exactly one value
         return (cosine_similarities[0] - cosine_similarities[1]).item()
 
+def evaluate_pairs():
+    with open(OUTPUT_PATH, 'r') as file: 
+        data = json.load(file)
+    
+    for scenario in data: 
+        img = Image.open(scenario + ".jpg")
+        evaluate_pair(img, scenario["positive"], scenario["negative"])
+
+
+def valid_token_length(positive: str, negative: str, tokenizer=tokenizer) -> bool:
+    # CLIP's context length is 77 tokens, anything longer gets silently truncated
+    p_len = tokenizer(positive).shape[1]
+    n_len = tokenizer(negative).shape[1]
+    return p_len <= 77 and n_len <= 77
+
+# def embedding_separation(pair: dict) -> float:
+#     """Cosine similarity between positive and negative TEXT embeddings (not vs image)."""
+#     with torch.no_grad():
+#         text_t = _clip_tokenizer([pair["positive"], pair["negative"]])
+#         txt_feat = _clip_model.encode_text(text_t)
+#         txt_feat /= txt_feat.norm(dim=-1, keepdim=True)
+#         sim = (txt_feat[0] @ txt_feat[1]).item()
+#     return sim  # lower = better separated; VLM-RL's own pair is your baseline reference
+
 
 def main() -> None:
     scenarios = [
@@ -168,24 +197,10 @@ def main() -> None:
         "Highway on-ramp merge with fast-moving traffic",
         "Heavy rain with wet-road braking distance increased",
     ]
-
     generate_clg_pairs(scenarios)
+    evaluate_pairs()
+
+    
 
 if __name__ == "__main__":
     main()
-
-def check_token_length(pair: dict, tokenizer=_clip_tokenizer) -> dict:
-    # CLIP's context length is 77 tokens (including start/end tokens) — anything longer gets silently truncated
-    pos_len = tokenizer([pair["positive"]]).shape[1]
-    neg_len = tokenizer([pair["negative"]]).shape[1]
-    return {"positive_tokens": pos_len, "negative_tokens": neg_len,
-            "positive_ok": pos_len <= 77, "negative_ok": neg_len <= 77}
-
-def embedding_separation(pair: dict) -> float:
-    """Cosine similarity between positive and negative TEXT embeddings (not vs image)."""
-    with torch.no_grad():
-        text_t = _clip_tokenizer([pair["positive"], pair["negative"]])
-        txt_feat = _clip_model.encode_text(text_t)
-        txt_feat /= txt_feat.norm(dim=-1, keepdim=True)
-        sim = (txt_feat[0] @ txt_feat[1]).item()
-    return sim  # lower = better separated; VLM-RL's own pair is your baseline reference
