@@ -1,0 +1,27 @@
+{
+    "busy_city_traffic": {
+        "description": "Vehicle stopped behind traffic on a busy downtown street, surrounded by cars in adjacent lanes during daytime.",
+        "positive": "Vehicle aligned with flow, maintaining safe distance from cars.",
+        "negative": "Vehicle too close, tailgating car ahead in adjacent lane."
+    },
+    "rainy_traffic": {
+        "description": "Vehicle following two cars on a wet road in heavy rain with reduced visibility and reflective pavement.",
+        "positive": "Vehicle maintains safe distance, tailgating avoided.",
+        "negative": "Vehicle too close, rear-ending preceding car."
+    },
+    "highway_split": {
+        "description": "Vehicle driving on a mostly empty highway approaching a fork separating eastbound and westbound lanes.",
+        "positive": "Vehicle smoothly merges into eastbound lane, maintaining safe distance from exit ramp.",
+        "negative": "Vehicle swerves dangerously close to guardrail before merging into westbound lane."
+    },
+    "parking_lot": {
+        "description": "Vehicle stationary in a parking lot facing multiple parked cars in marked parking spaces during daytime.",
+        "positive": "Vehicle perfectly aligned with parking space.",
+        "negative": "Vehicle overshooting parking space, blocking exit."
+    },
+    "pedestrian_crossing": {
+        "description": "Vehicle stopped at a red light while pedestrians legally cross a busy crosswalk at night.",
+        "positive": "Vehicle parked safely behind line, pedestrians crossing safely.",
+        "negative": "Vehicle encroaches on crosswalk, blocking pedestrian path."
+    }
+}

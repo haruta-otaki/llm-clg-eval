@@ -14,7 +14,7 @@ OUTPUT_PATH = Path(
     "/Users/harutaotaki/Desktop/llm-clg-eval/outputs/clg_pairs.json"
 )
 DATA_PATH = Path(
-    "/Users/harutaotaki/Desktop/llm-clg-eval/outputs/"
+    "/Users/harutaotaki/Desktop/llm-clg-eval/data/sample_frames/"
 )
 
 # generated following Anthropic's prompt design guide
@@ -165,11 +165,18 @@ def evaluate_pair(image, positive: str, negative: str) -> float:
         text_features /= text_features.norm(dim=-1, keepdim=True)
         # get raw cosine similarity to observe dense, continuous reward
         cosine_similarities = image_features @ text_features.T
-        print("cosine similarities:", cosine_similarities)  
-        # item extracts a Python scalar from a PyTorch tensor that contains exactly one value
-        return (cosine_similarities[0] - cosine_similarities[1]).item()
+        scores = cosine_similarities.squeeze(0)
+        
+        positive_similarity = scores[0]
+        negative_similarity = scores[1]
 
-def evaluate_pairs(scenarios):
+        print("positive_similarity:", positive_similarity)  
+        print("negative_similarity:", negative_similarity)  
+
+        # item extracts a Python scalar from a PyTorch tensor that contains exactly one value
+        return (positive_similarity - negative_similarity).item()
+
+def evaluate_pairs():
     with open(OUTPUT_PATH, 'r') as file: 
         data = json.load(file)
     
@@ -255,8 +262,8 @@ def main() -> None:
             ),
         },
         ]
-    generate_clg_pairs(scenarios)
-    evaluate_pairs(scenarios)
+    # generate_clg_pairs(scenarios)
+    evaluate_pairs()
 
 if __name__ == "__main__":
     main()
