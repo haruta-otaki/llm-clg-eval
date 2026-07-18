@@ -87,18 +87,23 @@ def generate_clg_pair(scenario: str) -> CLGPair:
         raise ValueError("The model failed to produce a valid CLGPair.")
     return result["parsed"]
 
-def generate_clg_pairs(scenarios: list[str]) -> dict[str, dict[str, str]]:
+def generate_clg_pairs(scenarios):
     pairs: dict[str, dict[str, str]] = {}
 
     for scenario in scenarios:
-        print(f"Generating pair for: {scenario}")
+        image_name = scenario["image_name"]
+        description = scenario["description"]
+        print(f"Generating pair for: {description}")
 
         try:
-            pair = generate_clg_pair(scenario)
+            pair = generate_clg_pair(description)
 
             # convert the Pydantic CLGPair object into a regular dictionary.
-            pairs[scenario] = pair.model_dump()
-
+            pairs[image_name] = {
+                "description": description,
+                "positive": pair.positive,
+                "negative": pair.negative,
+            }
             print(f"  Positive: {pair.positive}")
             print(f"  Negative: {pair.negative}")
 
@@ -164,14 +169,33 @@ def evaluate_pair(image, positive: str, negative: str) -> float:
         # item extracts a Python scalar from a PyTorch tensor that contains exactly one value
         return (cosine_similarities[0] - cosine_similarities[1]).item()
 
-def evaluate_pairs():
+def evaluate_pairs(scenarios):
     with open(OUTPUT_PATH, 'r') as file: 
         data = json.load(file)
     
-    for scenario in data: 
-        img = Image.open(scenario + ".jpg")
-        evaluate_pair(img, scenario["positive"], scenario["negative"])
+    for image_name, scenario in data.items():
+        print(image_name)
+        image_path = DATA_PATH / f"{image_name}.jpg"
 
+        if not image_path.exists():
+            print(f"image not found: {image_path}")
+            continue
+
+        with Image.open(image_path) as image:
+            similarity = evaluate_pair(
+                image,
+                scenario["positive"],
+                scenario["negative"],
+            )
+
+            baseline_similarity = evaluate_pair(
+                image,
+                "the road is clear",
+                "two cars have collided",
+            )
+
+        print(f"Generated-pair similarity: {similarity:.4f}")
+        print(f"VLM-RL baseline similarity: {baseline_similarity:.4f}")
 
 def valid_token_length(positive: str, negative: str, tokenizer=tokenizer) -> bool:
     # CLIP's context length is 77 tokens, anything longer gets silently truncated
@@ -184,26 +208,55 @@ def embedding_separation(positive: str, negative: str) -> float:
     #  if the positive and negative captions themselves are already collapsed 
     #  near each other in CLIP's space, no image is going to be discriminable against that pair
     with torch.no_grad():
-        text = tokenizer(positive, negative)
+        text = tokenizer([positive, negative])
         text_features = model.encode_text(text)
         text_features /= text_features.norm(dim=-1, keepdim=True)
         cosine_similarity = (text_features[0] @ text_features[1]).item()
+    print(f"cosine_similarity: {cosine_similarity}")
     # lower enatils better seperation
     return cosine_similarity 
 
 
 def main() -> None:
     scenarios = [
-        "Aggressive lane-weaving through dense traffic",
-        "Rear-end conflict — ego vehicle approaching a stopped car too fast",
-        "Pedestrian crossing mid-block outside a crosswalk",
-        "Highway on-ramp merge with fast-moving traffic",
-        "Heavy rain with wet-road braking distance increased",
-    ]
+        {
+            "image_name": "busy_city_traffic",
+            "description": (
+                "Vehicle stopped behind traffic on a busy downtown street, "
+                "surrounded by cars in adjacent lanes during daytime."
+            ),
+        },
+        {
+            "image_name": "rainy_traffic",
+            "description": (
+                "Vehicle following two cars on a wet road in heavy rain "
+                "with reduced visibility and reflective pavement."
+            ),
+        },
+        {
+            "image_name": "highway_split",
+            "description": (
+                "Vehicle driving on a mostly empty highway approaching a fork "
+                "separating eastbound and westbound lanes."
+            ),
+        },
+        {
+            "image_name": "parking_lot",
+            "description": (
+                "Vehicle stationary in a parking lot facing multiple parked cars "
+                "in marked parking spaces during daytime."
+            ),
+        },
+        {
+            "image_name": "pedestrian_crossing",
+            "description": (
+                "Vehicle stopped at a red light while pedestrians legally cross "
+                "a busy crosswalk at night."
+            ),
+        },
+        ]
     generate_clg_pairs(scenarios)
-    evaluate_pairs()
-
-    
+    evaluate_pairs(scenarios)
 
 if __name__ == "__main__":
     main()
