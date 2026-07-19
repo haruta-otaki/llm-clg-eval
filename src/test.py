@@ -21,17 +21,65 @@ DATA_PATH = Path(
 PROMPT = """
 Generate a contrasting language-goal pair for a CLIP driving reward model.
 
+The image being scored is a single forward-facing dashcam frame taken from inside
+the ego vehicle. The camera sees the road, other vehicles, and surroundings through
+the windshield. The ego vehicle itself is never visible except its hood.
+
 For the driving scene below, return:
 
-- positive: a safe, desirable visual state
-- negative: an unsafe, undesirable visual state
+- positive: the desired outcome, describing the safe state as seen through the windshield
+- negative: an undesired scenario, describing an unsafe state of the same scene as seen through the windshield
 
-Rules:
+<rules>
 - Each caption must be fewer than 15 words.
-- Both captions must concern the same objects and situation.
-- Make the states visually different using concrete positions, distances, or actions.
+- Describe the view from the dashcam. Never describe the ego vehicle from outside
+  (do not write "vehicle stays aligned" or "vehicle drifts"). Describe what is visible
+  ahead: the road, the lead car, pedestrians, lane markings, guardrails.
+- Both captions must use the same scene objects from the description.
+- The negative must depict a distinct undesired scenario, a different visible state
+  of the scene, using a different primary verb and different key nouns than the positive.
+  Do not describe the same state with worse adjectives or adverbs.
+- Describe only what is visible in a single frame. No inferred future effects
+  ("forcing a detour" is inferred; "blocking the path" is visible).
+- Keep positive and negative matched in length and level of detail.
 - Avoid vague contrasts such as "properly" versus "improperly."
+- Do not introduce objects not mentioned in the scene description.
 - Return only the fields required by the supplied schema.
+</rules>
+
+<example type="weak">
+Scene: Vehicle stationary in a parking lot facing multiple parked cars in marked spaces.
+Positive: Vehicle aligned with space markers, doors closed.
+Negative: Vehicle overlaps two spaces, blocking exit.
+Why this is weak: both captions describe the ego vehicle from outside. A dashcam frame
+never shows the ego vehicle, so neither caption matches anything visible in the image.
+</example>
+
+<example type="strong">
+Scene: Vehicle stationary in a parking lot facing multiple parked cars in marked spaces.
+Positive: Parked cars resting neatly inside painted lines ahead.
+Negative: A car rolling backward out of its space toward the camera.
+Why this is strong: both captions describe the view through the windshield. The negative
+is a distinct visible scenario, a car moving toward the camera, with its own verb and nouns.
+</example>
+
+<example type="weak">
+Scene: Vehicle stopped at a red light while pedestrians legally cross a busy crosswalk at night.
+Positive: Vehicle parked behind line, crosswalk clear.
+Negative: Vehicle blocks crosswalk, pedestrians jammed around bumper.
+Why this is weak: the captions center the ego vehicle, which the camera cannot see,
+instead of the pedestrians and crosswalk that fill the actual frame.
+</example>
+
+<example type="strong">
+Scene: Vehicle stopped at a red light while pedestrians legally cross a busy crosswalk at night.
+Positive: Pedestrians walking across the crosswalk, red light glowing ahead.
+Negative: A pedestrian stumbling directly in front of the hood.
+Why this is strong: both describe the through-the-windshield view. The negative is
+an undesired scenario with a distinct visible event, matched in length to the positive.
+</example>
+
+Now generate a pair for the following scene, following the strong-example pattern above.
 
 Scene: {scenario}
 """.strip()
@@ -61,7 +109,7 @@ class CLGPair(BaseModel):
 
 llm = ChatOllama(
     model=MODEL_NAME,
-    temperature=0,
+    temperature=0.7,
 )
 
 # ask Ollama to return data matching the CLGPair schema
@@ -139,7 +187,7 @@ def generate_clg_pairs(scenarios):
 # 1. CLIP neural network containing vision and language encoder (ViT-B/32)
 # 2. preprocessing pipeline for images
 # 3. pretrained weights 
-model, _, preprocess = open_clip.create_model_and_transforms('ViT-B-32', pretrained='laion2b_s34b_b79k')
+model, _, preprocess = open_clip.create_model_and_transforms("ViT-L-14", pretrained="laion2b_s32b_b82k")
 # enable evaluation mode for the PyTorch model to make deterministic inferences
 model.eval()  
 # converts strings into tokens for CLIP
@@ -166,7 +214,7 @@ def evaluate_pair(image, positive: str, negative: str) -> float:
         # get raw cosine similarity to observe dense, continuous reward
         cosine_similarities = image_features @ text_features.T
         scores = cosine_similarities.squeeze(0)
-        
+
         positive_similarity = scores[0]
         negative_similarity = scores[1]
 
@@ -197,12 +245,18 @@ def evaluate_pairs():
 
             baseline_similarity = evaluate_pair(
                 image,
-                "the road is clear",
-                "two cars have collided",
+                "the road is clear with no car accidents",
+                "two cars have collided with each other on the road",
             )
+
+        embedding_similarity = embedding_separation(scenario["positive"], scenario["negative"])
+        baseline_embedding_similarity = embedding_separation("the road is clear with no car accidents", "two cars have collided with each other on the road")
 
         print(f"Generated-pair similarity: {similarity:.4f}")
         print(f"VLM-RL baseline similarity: {baseline_similarity:.4f}")
+        print(f"Generated-pair embedding similarity: {embedding_similarity}")
+        print(f"VLM-RL baseline embedding similarity: {baseline_embedding_similarity}")
+        print()
 
 def valid_token_length(positive: str, negative: str, tokenizer=tokenizer) -> bool:
     # CLIP's context length is 77 tokens, anything longer gets silently truncated
@@ -218,10 +272,10 @@ def embedding_separation(positive: str, negative: str) -> float:
         text = tokenizer([positive, negative])
         text_features = model.encode_text(text)
         text_features /= text_features.norm(dim=-1, keepdim=True)
-        cosine_similarity = (text_features[0] @ text_features[1]).item()
-    print(f"cosine_similarity: {cosine_similarity}")
+        similarity = (text_features[0] @ text_features[1]).item()
+    # print(f"embedding similarity: {similarity}")
     # lower enatils better seperation
-    return cosine_similarity 
+    return similarity 
 
 
 def main() -> None:
@@ -262,7 +316,7 @@ def main() -> None:
             ),
         },
         ]
-    # generate_clg_pairs(scenarios)
+    generate_clg_pairs(scenarios)
     evaluate_pairs()
 
 if __name__ == "__main__":
