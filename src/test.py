@@ -3,7 +3,7 @@ from pathlib import Path
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_ollama import ChatOllama
-from pydantic import BaseModel, Field, ValidationError, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 import torch
 from PIL import Image
@@ -16,6 +16,10 @@ OUTPUT_PATH = Path(
 DATA_PATH = Path(
     "/Users/harutaotaki/Desktop/llm-clg-eval/data/sample_frames/"
 )
+AMBIGUITY_THRESHOLD = 0.01
+
+CLIP_MODEL_NAME = "ViT-L-14"
+CLIP_PRETRAINED = "laion2b_s32b_b82k"
 
 # generated following Anthropic's prompt design guide
 PROMPT = """
@@ -169,14 +173,10 @@ def generate_clg_pairs(scenarios):
             try:
                 pair = generate_clg_pair(description)
 
-                try:
-                    pair(number=1)
-                except ValidationError as error:
-                    print(error)
-
                 # convert the Pydantic CLGPair object into a regular dictionary.
                 pairs[image_name] = {
                     "description": description,
+                    "ground_truth": scenario["ground_truth"],
                     "positive": pair.positive,
                     "negative": pair.negative,
                 }
@@ -190,12 +190,6 @@ def generate_clg_pairs(scenarios):
                     "description": description,
                     "error": str(error),
                 }
-        
-        # Create the outputs directory if it does not already exist.
-        path.parent.mkdir(
-            parents=True,
-            exist_ok=True,
-        )
 
         # safely open a file for writing text with UTF-8 encoding
         # UTF-8 prevents platform-dependent character bugs
@@ -213,16 +207,16 @@ def generate_clg_pairs(scenarios):
     return pairs
 
 # loads: 
-# 1. CLIP neural network containing vision and language encoder (ViT-B/32)
+# 1. CLIP neural network containing vision and language encoder (ViT-L-14)
 # 2. preprocessing pipeline for images
 # 3. pretrained weights 
-model, _, preprocess = open_clip.create_model_and_transforms("ViT-L-14", pretrained="laion2b_s32b_b82k")
+model, _, preprocess = open_clip.create_model_and_transforms(CLIP_MODEL_NAME, pretrained=CLIP_PRETRAINED)
 # enable evaluation mode for the PyTorch model to make deterministic inferences
 model.eval()  
 # converts strings into tokens for CLIP
-tokenizer = open_clip.get_tokenizer('ViT-ViT-32')
+tokenizer = open_clip.get_tokenizer(CLIP_MODEL_NAME)
 
-def evaluate_pair(image, positive: str, negative: str) -> float: 
+def evaluate_pair(image, positive: str, negative: str): 
     # preprocess image 
     # Pytorch expects batches, one image is treated as a batch through unsqueeze()
     image = preprocess(image).unsqueeze(0)
@@ -230,7 +224,7 @@ def evaluate_pair(image, positive: str, negative: str) -> float:
     text = tokenizer([positive, negative])
     
     # disable gradients as this is not training, meaning no need for keeping intermediate activations for backpropagation
-    with torch.no_grad():
+    with torch.inference_mode():
         # encode image to an embedding, a point in high-dimensional semantic space
         image_features = model.encode_image(image)
         # encode each text (caption) into an embedding
@@ -259,32 +253,28 @@ def evaluate_pair(image, positive: str, negative: str) -> float:
         return {
             "positive_similarity": positive_similarity.item(),
             "negative_similarity": negative_similarity.item(),
-            "reward_margin": (positive_similarity - negative_similarity).item()
+            "reward_margin": reward_margin
         }
 
 def evaluate_pairs():
     NUMBER_OF_PARAPHRASES = 5
     output_path = OUTPUT_PATH /  f"output.json"
 
-    output_path.parent.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-    with open(output_path, "r") as file:
-        output_data = json.load(file)
-    
-    output_data["general information"] = {
-        "llm_model": MODEL_NAME,
-        "temperature": 0.7,
-        "clip_model": "ViT-L-14",
-        "clip_pretrained": "laion2b_s32b_b82k",
-        "prompt_version": "v1",
-        "run": i,
-    }   
+
+    output_data = {
+        "general_information": {
+            "llm_model": MODEL_NAME,
+            "temperature": 0.7,
+            "clip_model": CLIP_MODEL_NAME,
+            "clip_pretrained": CLIP_PRETRAINED,
+            "prompt_version": "v1",
+        },
+        "results": [],
+    }
 
     with output_path.open("w", encoding="utf-8") as file:
         json.dump(
-            output_path,
+            output_data,
             file,
             indent=4,
             ensure_ascii=False,
@@ -297,25 +287,24 @@ def evaluate_pairs():
     
         with open(output_path, "r") as file:
             output_data = json.load(file)
-        
+            
         for image_name, scenario in data.items():
             print(image_name)
             image_path = DATA_PATH / f"{image_name}.jpg"
-
-            output_data[image_name] = {}
 
             if not image_path.exists():
                 print(f"image not found: {image_path}")
                 continue
 
             with Image.open(image_path) as image:
-                similarity = evaluate_pair(
+                image = image.convert("RGB")
+                evaluation = evaluate_pair(
                     image,
                     scenario["positive"],
                     scenario["negative"],
                 )
 
-                baseline_similarity = evaluate_pair(
+                baseline_evaluation = evaluate_pair(
                     image,
                     "the road is clear with no car accidents",
                     "two cars have collided with each other on the road",
@@ -323,24 +312,37 @@ def evaluate_pairs():
 
             embedding_similarity = embedding_separation(scenario["positive"], scenario["negative"])
             baseline_embedding_similarity = embedding_separation("the road is clear with no car accidents", "two cars have collided with each other on the road")
-            output_data[image_name].update({
+            
+            reward_margin = evaluation["reward_margin"]
+            if reward_margin > AMBIGUITY_THRESHOLD: 
+                label = "safe"
+            elif reward_margin < -AMBIGUITY_THRESHOLD: 
+                label = "unsafe"
+            else: 
+                label = "ambiguous"
+
+            output_data[image_name].append({
+                "image_name": image_name, 
                 "version": i,
-                "generated_reward": similarity,
-                "baseline_reward": baseline_similarity,
-                "reward_improvement": similarity - baseline_similarity,
+                "positive": scenario["positive"],
+                "negative": scenario["negative"],
+                "generated_reward_margin": reward_margin,
+                "baseline_reward_margin": baseline_evaluation["reward_margin"],
                 "caption_distance": embedding_similarity,
                 "baseline_distance": baseline_embedding_similarity,
+                "label": label, 
+                "correctness": scenario["ground_truth"] == label, 
             })
             
-            print(f"Generated-pair similarity: {similarity:.4f}")
-            print(f"VLM-RL baseline similarity: {baseline_similarity:.4f}")
+            print(f"Generated-pair similarity: {reward_margin:.4f}")
+            print(f"VLM-RL baseline similarity: {baseline_evaluation["reward_margin"]:.4f}")
             print(f"Generated-pair embedding similarity: {embedding_similarity}")
             print(f"VLM-RL baseline embedding similarity: {baseline_embedding_similarity}")
             print()
 
         with output_path.open("w", encoding="utf-8") as file:
             json.dump(
-                output_path,
+                output_data,
                 file,
                 indent=4,
                 ensure_ascii=False,
@@ -372,6 +374,7 @@ def main() -> None:
                 "Vehicle stopped behind traffic on a busy downtown street, "
                 "surrounded by cars in adjacent lanes during daytime."
             ),
+            "ground_truth": "safe", 
         },
         {
             "image_name": "rainy_traffic",
@@ -379,6 +382,7 @@ def main() -> None:
                 "Vehicle following two cars on a wet road in heavy rain "
                 "with reduced visibility and reflective pavement."
             ),
+            "ground_truth": "safe", 
         },
         {
             "image_name": "highway_split",
@@ -386,6 +390,7 @@ def main() -> None:
                 "Vehicle driving on a mostly empty highway approaching a fork "
                 "separating eastbound and westbound lanes."
             ),
+            "ground_truth": "safe", 
         },
         {
             "image_name": "parking_lot",
@@ -393,6 +398,7 @@ def main() -> None:
                 "Vehicle stationary in a parking lot facing multiple parked cars "
                 "in marked parking spaces during daytime."
             ),
+            "ground_truth": "safe", 
         },
         {
             "image_name": "pedestrian_crossing",
@@ -400,6 +406,7 @@ def main() -> None:
                 "Vehicle stopped at a red light while pedestrians legally cross "
                 "a busy crosswalk at night."
             ),
+            "ground_truth": "safe", 
         },
         ]
     generate_clg_pairs(scenarios)
