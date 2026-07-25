@@ -3,7 +3,7 @@ from pathlib import Path
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_ollama import ChatOllama
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 import torch
 from PIL import Image
@@ -11,7 +11,7 @@ import open_clip
 
 MODEL_NAME = "qwen2.5:7b"
 OUTPUT_PATH = Path(
-    "/Users/harutaotaki/Desktop/llm-clg-eval/outputs/clg_pairs.json"
+    "/Users/harutaotaki/Desktop/llm-clg-eval/outputs/"
 )
 DATA_PATH = Path(
     "/Users/harutaotaki/Desktop/llm-clg-eval/data/sample_frames/"
@@ -103,6 +103,25 @@ class CLGPair(BaseModel):
         )
     )
 
+    # field validator is a callable taking the value to be validated as an argument
+    #  and returning the validated value
+    @field_validator("positive", "negative", mode='after')  
+    @classmethod
+    # after validator: run after Pydantic’s internal validation. 
+    def valid_token_length(cls, value: str) -> str:
+        # CLIP's context length is 77 tokens, anything longer gets silently truncated
+        value = value.strip()
+        if not value:
+            raise ValueError("Caption cannot be empty.")
+
+        word_count = len(value.split())
+        if word_count >= 15:
+            raise ValueError(
+                f"Caption must contain fewer than 15 words, not {word_count}."
+            )
+
+        return value
+
 # instantiate the local Ollama model 
 # temperature - randomness of the model’s output
 # max_tokens - total number of tokens in the response
@@ -136,50 +155,60 @@ def generate_clg_pair(scenario: str) -> CLGPair:
     return result["parsed"]
 
 def generate_clg_pairs(scenarios):
-    pairs: dict[str, dict[str, str]] = {}
+    NUMBER_OF_PARAPHRASES = 5
 
-    for scenario in scenarios:
-        image_name = scenario["image_name"]
-        description = scenario["description"]
-        print(f"Generating pair for: {description}")
+    for i in range (NUMBER_OF_PARAPHRASES): 
+        pairs: dict[str, dict[str, str]] = {}
+        path = OUTPUT_PATH /  f"clg_pairs_{i}.json"
 
-        try:
-            pair = generate_clg_pair(description)
+        for scenario in scenarios:
+            image_name = scenario["image_name"]
+            description = scenario["description"]
+            print(f"Generating pair for: {description}")
 
-            # convert the Pydantic CLGPair object into a regular dictionary.
-            pairs[image_name] = {
-                "description": description,
-                "positive": pair.positive,
-                "negative": pair.negative,
-            }
-            print(f"  Positive: {pair.positive}")
-            print(f"  Negative: {pair.negative}")
+            try:
+                pair = generate_clg_pair(description)
 
-        except Exception as error:
-            print(f"  Failed: {error}")
+                try:
+                    pair(number=1)
+                except ValidationError as error:
+                    print(error)
 
-            pairs[scenario] = {
-                "error": str(error),
-            }
+                # convert the Pydantic CLGPair object into a regular dictionary.
+                pairs[image_name] = {
+                    "description": description,
+                    "positive": pair.positive,
+                    "negative": pair.negative,
+                }
+                print(f"  Positive: {pair.positive}")
+                print(f"  Negative: {pair.negative}")
 
-    # Create the outputs directory if it does not already exist.
-    OUTPUT_PATH.parent.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
+            except Exception as error:
+                print(f"  Failed: {error}")
 
-    # safely open a file for writing text with UTF-8 encoding
-    # UTF-8 prevents platform-dependent character bugs
-    with OUTPUT_PATH.open("w", encoding="utf-8") as file:
-        # convert a Python dictionary into a JSON
-        json.dump(
-            pairs,
-            file,
-            indent=4,
-            ensure_ascii=False,
+                pairs[image_name] = {
+                    "description": description,
+                    "error": str(error),
+                }
+        
+        # Create the outputs directory if it does not already exist.
+        path.parent.mkdir(
+            parents=True,
+            exist_ok=True,
         )
 
-    print(f"\nSaved results to: {OUTPUT_PATH}")
+        # safely open a file for writing text with UTF-8 encoding
+        # UTF-8 prevents platform-dependent character bugs
+        with path.open("w", encoding="utf-8") as file:
+            # convert a Python dictionary into a JSON
+            json.dump(
+                pairs,
+                file,
+                indent=4,
+                ensure_ascii=False,
+            )
+
+        print(f"\nSaved results to: {OUTPUT_PATH}")
 
     return pairs
 
@@ -191,7 +220,7 @@ model, _, preprocess = open_clip.create_model_and_transforms("ViT-L-14", pretrai
 # enable evaluation mode for the PyTorch model to make deterministic inferences
 model.eval()  
 # converts strings into tokens for CLIP
-tokenizer = open_clip.get_tokenizer('ViT-B-32')
+tokenizer = open_clip.get_tokenizer('ViT-ViT-32')
 
 def evaluate_pair(image, positive: str, negative: str) -> float: 
     # preprocess image 
@@ -199,8 +228,7 @@ def evaluate_pair(image, positive: str, negative: str) -> float:
     image = preprocess(image).unsqueeze(0)
     # tokenize text
     text = tokenizer([positive, negative])
-    print(f"CLG pair token length validity: {valid_token_length(positive, negative, tokenizer)}")
-
+    
     # disable gradients as this is not training, meaning no need for keeping intermediate activations for backpropagation
     with torch.no_grad():
         # encode image to an embedding, a point in high-dimensional semantic space
@@ -221,48 +249,104 @@ def evaluate_pair(image, positive: str, negative: str) -> float:
         print("positive_similarity:", positive_similarity)  
         print("negative_similarity:", negative_similarity)  
 
+        # reward_margin > 0: image more strongly matches the positive caption
+        # reward_margin < 0: image more strongly matches the negative caption
+        # larger values indicate stronger preference
+        # near-zero values indicate ambiguity
+
         # item extracts a Python scalar from a PyTorch tensor that contains exactly one value
-        return (positive_similarity - negative_similarity).item()
+        reward_margin = (positive_similarity - negative_similarity).item()
+        return {
+            "positive_similarity": positive_similarity.item(),
+            "negative_similarity": negative_similarity.item(),
+            "reward_margin": (positive_similarity - negative_similarity).item()
+        }
 
 def evaluate_pairs():
-    with open(OUTPUT_PATH, 'r') as file: 
-        data = json.load(file)
+    NUMBER_OF_PARAPHRASES = 5
+    output_path = OUTPUT_PATH /  f"output.json"
+
+    output_path.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+    with open(output_path, "r") as file:
+        output_data = json.load(file)
     
-    for image_name, scenario in data.items():
-        print(image_name)
-        image_path = DATA_PATH / f"{image_name}.jpg"
+    output_data["general information"] = {
+        "llm_model": MODEL_NAME,
+        "temperature": 0.7,
+        "clip_model": "ViT-L-14",
+        "clip_pretrained": "laion2b_s32b_b82k",
+        "prompt_version": "v1",
+        "run": i,
+    }   
 
-        if not image_path.exists():
-            print(f"image not found: {image_path}")
-            continue
+    with output_path.open("w", encoding="utf-8") as file:
+        json.dump(
+            output_path,
+            file,
+            indent=4,
+            ensure_ascii=False,
+        )
 
-        with Image.open(image_path) as image:
-            similarity = evaluate_pair(
-                image,
-                scenario["positive"],
-                scenario["negative"],
+    for i in range (NUMBER_OF_PARAPHRASES): 
+        data_path = OUTPUT_PATH /  f"clg_pairs_{i}.json"
+        with open(data_path, 'r') as file: 
+            data = json.load(file)
+    
+        with open(output_path, "r") as file:
+            output_data = json.load(file)
+        
+        for image_name, scenario in data.items():
+            print(image_name)
+            image_path = DATA_PATH / f"{image_name}.jpg"
+
+            output_data[image_name] = {}
+
+            if not image_path.exists():
+                print(f"image not found: {image_path}")
+                continue
+
+            with Image.open(image_path) as image:
+                similarity = evaluate_pair(
+                    image,
+                    scenario["positive"],
+                    scenario["negative"],
+                )
+
+                baseline_similarity = evaluate_pair(
+                    image,
+                    "the road is clear with no car accidents",
+                    "two cars have collided with each other on the road",
+                )
+
+            embedding_similarity = embedding_separation(scenario["positive"], scenario["negative"])
+            baseline_embedding_similarity = embedding_separation("the road is clear with no car accidents", "two cars have collided with each other on the road")
+            output_data[image_name].update({
+                "version": i,
+                "generated_reward": similarity,
+                "baseline_reward": baseline_similarity,
+                "reward_improvement": similarity - baseline_similarity,
+                "caption_distance": embedding_similarity,
+                "baseline_distance": baseline_embedding_similarity,
+            })
+            
+            print(f"Generated-pair similarity: {similarity:.4f}")
+            print(f"VLM-RL baseline similarity: {baseline_similarity:.4f}")
+            print(f"Generated-pair embedding similarity: {embedding_similarity}")
+            print(f"VLM-RL baseline embedding similarity: {baseline_embedding_similarity}")
+            print()
+
+        with output_path.open("w", encoding="utf-8") as file:
+            json.dump(
+                output_path,
+                file,
+                indent=4,
+                ensure_ascii=False,
             )
 
-            baseline_similarity = evaluate_pair(
-                image,
-                "the road is clear with no car accidents",
-                "two cars have collided with each other on the road",
-            )
-
-        embedding_similarity = embedding_separation(scenario["positive"], scenario["negative"])
-        baseline_embedding_similarity = embedding_separation("the road is clear with no car accidents", "two cars have collided with each other on the road")
-
-        print(f"Generated-pair similarity: {similarity:.4f}")
-        print(f"VLM-RL baseline similarity: {baseline_similarity:.4f}")
-        print(f"Generated-pair embedding similarity: {embedding_similarity}")
-        print(f"VLM-RL baseline embedding similarity: {baseline_embedding_similarity}")
-        print()
-
-def valid_token_length(positive: str, negative: str, tokenizer=tokenizer) -> bool:
-    # CLIP's context length is 77 tokens, anything longer gets silently truncated
-    p_len = tokenizer(positive).shape[1]
-    n_len = tokenizer(negative).shape[1]
-    return p_len <= 77 and n_len <= 77
+        print(f"\nSaved results to: {output_path}")
 
 def embedding_separation(positive: str, negative: str) -> float:
     # cheap test to catch failure mode 
@@ -273,9 +357,11 @@ def embedding_separation(positive: str, negative: str) -> float:
         text_features = model.encode_text(text)
         text_features /= text_features.norm(dim=-1, keepdim=True)
         similarity = (text_features[0] @ text_features[1]).item()
-    # print(f"embedding similarity: {similarity}")
-    # lower enatils better seperation
-    return similarity 
+    
+    # higher caption_distance = greater separation
+    # lower caption_distance = more semantic collapse
+    caption_distance = 1.0 - similarity 
+    return caption_distance
 
 
 def main() -> None:
