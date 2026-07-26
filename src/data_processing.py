@@ -14,16 +14,17 @@ video_segments = [
     {
         "url": "https://www.youtube.com/watch?v=_E4jvaos-sM",
         "segments": [
-            {"start": 3 * 60 + 23, "end": 3 * 60 + 30},
-            {"start": 6 * 60 + 21, "end": 6 * 60 + 26},
-            {"start": 24 * 60 + 24, "end": 24 * 60 + 32},
-            {"start": 30 * 60 + 5, "end": 30 * 60 + 18},
+            {"start": 3 * 60 + 26, "end": 3 * 60 + 32},
+            {"start": 5 * 60 + 9,  "end": 5 * 60 + 14},
+            {"start": 6 * 60 + 23, "end": 6 * 60 + 29},
+            {"start": 24 * 60 + 27, "end": 24 * 60 + 33},
+            {"start": 30 * 60 + 8, "end": 30 * 60 + 13},
         ],
     },
     {
         "url": "https://www.youtube.com/watch?v=Hw8Njip0E_o",
         "segments": [
-            {"start": 44, "end": 54},
+            {"start": 48, "end": 53},
         ],
     },
 ]
@@ -173,23 +174,23 @@ def main():
     predownloaded_videos = DOWNLOAD_PATH.glob("*.mp4")
 
     downloaded_segments += predownloaded_videos
-    # for video in video_segments:
-    #     for segment_index, segment in enumerate(
-    #         video["segments"],
-    #         start=1,
-    #     ):
-    #         segment_path = download_segment(
-    #             url=video["url"],
-    #             start_seconds=segment["start"],
-    #             end_seconds=segment["end"],
-    #             segment_index=segment_index,
-    #         )
+    for video in video_segments:
+        for segment_index, segment in enumerate(
+            video["segments"],
+            start=1,
+        ):
+            segment_path = download_segment(
+                url=video["url"],
+                start_seconds=segment["start"],
+                end_seconds=segment["end"],
+                segment_index=segment_index,
+            )
 
-    #         downloaded_segments.append(segment_path)
+            downloaded_segments.append(segment_path)
 
-    #         print(
-    #             f"Downloaded segment to: {segment_path}"
-    #         )
+            print(
+                f"Downloaded segment to: {segment_path}"
+            )
 
     for segment_path in downloaded_segments:
         output_directory = (

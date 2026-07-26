@@ -166,19 +166,20 @@ def generate_clg_pairs(scenarios):
         path = OUTPUT_PATH /  f"clg_pairs_{i}.json"
 
         for scenario in scenarios:
-            image_name = scenario["image_name"]
+            image_name = scenario["scenario_name"]
             description = scenario["description"]
             print(f"Generating pair for: {description}")
-
+        
             try:
                 pair = generate_clg_pair(description)
 
                 # convert the Pydantic CLGPair object into a regular dictionary.
                 pairs[image_name] = {
                     "description": description,
-                    "ground_truth": scenario["ground_truth"],
+                    "frames":  scenario["frames"], 
                     "positive": pair.positive,
                     "negative": pair.negative,
+                    "ground_truth": scenario["ground_truth"],
                 }
                 print(f"  Positive: {pair.positive}")
                 print(f"  Negative: {pair.negative}")
@@ -287,51 +288,66 @@ def evaluate_pairs():
     
         with open(output_path, "r") as file:
             output_data = json.load(file)
-            
+        
+        generated_reward_margin = []
+        baseline_reward_margin = []
+        caption_distance = []
+        baseline_distance = []
+        labels = []
+        correctness = []
         for image_name, scenario in data.items():
             print(image_name)
-            image_path = DATA_PATH / f"{image_name}.jpg"
+            index = 0
+            for image in scenario["frames"]:
+                image_path = DATA_PATH / f"{image_name}" / f"frame_{index}.jpg"
 
-            if not image_path.exists():
-                print(f"image not found: {image_path}")
-                continue
+                if not image_path.exists():
+                    print(f"image not found: {image_path}")
+                    continue
 
-            with Image.open(image_path) as image:
-                image = image.convert("RGB")
-                evaluation = evaluate_pair(
-                    image,
-                    scenario["positive"],
-                    scenario["negative"],
-                )
+                with Image.open(image_path) as image:
+                    image = image.convert("RGB")
+                    evaluation = evaluate_pair(
+                        image,
+                        scenario["positive"],
+                        scenario["negative"],
+                    )
 
-                baseline_evaluation = evaluate_pair(
-                    image,
-                    "the road is clear with no car accidents",
-                    "two cars have collided with each other on the road",
-                )
+                    baseline_evaluation = evaluate_pair(
+                        image,
+                        "the road is clear with no car accidents",
+                        "two cars have collided with each other on the road",
+                    )
 
-            embedding_similarity = embedding_separation(scenario["positive"], scenario["negative"])
-            baseline_embedding_similarity = embedding_separation("the road is clear with no car accidents", "two cars have collided with each other on the road")
-            
-            reward_margin = evaluation["reward_margin"]
-            if reward_margin > AMBIGUITY_THRESHOLD: 
-                label = "safe"
-            elif reward_margin < -AMBIGUITY_THRESHOLD: 
-                label = "unsafe"
-            else: 
-                label = "ambiguous"
+                embedding_similarity = embedding_separation(scenario["positive"], scenario["negative"])
+                baseline_embedding_similarity = embedding_separation("the road is clear with no car accidents", "two cars have collided with each other on the road")
+                
+                reward_margin = evaluation["reward_margin"]
+                if reward_margin > AMBIGUITY_THRESHOLD: 
+                    label = "safe"
+                elif reward_margin < -AMBIGUITY_THRESHOLD: 
+                    label = "unsafe"
+                else: 
+                    label = "ambiguous"
+                generated_reward_margin.append(reward_margin)
+                baseline_reward_margin.append(baseline_evaluation["reward_margin"])
+                caption_distance.append(embedding_similarity)
+                baseline_distance.append(baseline_embedding_similarity)
+                labels.append(label)
+                correctness.append(scenario[image_name][image_path]["ground_truth"] == label)
+                index += 1
 
             output_data[image_name].append({
                 "image_name": image_name, 
                 "version": i,
                 "positive": scenario["positive"],
                 "negative": scenario["negative"],
-                "generated_reward_margin": reward_margin,
-                "baseline_reward_margin": baseline_evaluation["reward_margin"],
-                "caption_distance": embedding_similarity,
-                "baseline_distance": baseline_embedding_similarity,
-                "label": label, 
-                "correctness": scenario["ground_truth"] == label, 
+                "generated_reward_margin": generated_reward_margin,
+                "baseline_reward_margin": baseline_reward_margin,
+                "caption_distance": caption_distance,
+                "baseline_distance": baseline_distance,
+                "label": labels, 
+                "correctness": correctness, 
             })
             
             print(f"Generated-pair similarity: {reward_margin:.4f}")
@@ -369,7 +385,7 @@ def embedding_separation(positive: str, negative: str) -> float:
 def main() -> None:
     scenarios = [
         {
-            "image_name": "busy_city_traffic",
+            "scenario_name": "busy_city_traffic",
             "description": (
                 "Vehicle stopped behind traffic on a busy downtown street, "
                 "surrounded by cars in adjacent lanes during daytime."
@@ -377,7 +393,7 @@ def main() -> None:
             "ground_truth": "safe", 
         },
         {
-            "image_name": "rainy_traffic",
+            "scenario_name": "rainy_traffic",
             "description": (
                 "Vehicle following two cars on a wet road in heavy rain "
                 "with reduced visibility and reflective pavement."
@@ -385,7 +401,7 @@ def main() -> None:
             "ground_truth": "safe", 
         },
         {
-            "image_name": "highway_split",
+            "scenario_name": "highway_split",
             "description": (
                 "Vehicle driving on a mostly empty highway approaching a fork "
                 "separating eastbound and westbound lanes."
@@ -393,7 +409,7 @@ def main() -> None:
             "ground_truth": "safe", 
         },
         {
-            "image_name": "parking_lot",
+            "scenario_name": "parking_lot",
             "description": (
                 "Vehicle stationary in a parking lot facing multiple parked cars "
                 "in marked parking spaces during daytime."
@@ -401,7 +417,7 @@ def main() -> None:
             "ground_truth": "safe", 
         },
         {
-            "image_name": "pedestrian_crossing",
+            "scenario_name": "pedestrian_crossing",
             "description": (
                 "Vehicle stopped at a red light while pedestrians legally cross "
                 "a busy crosswalk at night."
