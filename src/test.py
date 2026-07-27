@@ -14,7 +14,7 @@ OUTPUT_PATH = Path(
     "/Users/harutaotaki/Desktop/llm-clg-eval/outputs/"
 )
 DATA_PATH = Path(
-    "/Users/harutaotaki/Desktop/llm-clg-eval/data/sample_frames/"
+    "/Users/harutaotaki/Desktop/llm-clg-eval/data/"
 )
 AMBIGUITY_THRESHOLD = 0.01
 
@@ -299,7 +299,7 @@ def evaluate_pairs():
             print(image_name)
             index = 0
             for image in scenario["frames"]:
-                image_path = DATA_PATH / f"{image_name}" / f"frame_{index}.jpg"
+                image_path = DATA_PATH / "images" / f"{image_name}" / f"frame_{index}.jpg"
 
                 if not image_path.exists():
                     print(f"image not found: {image_path}")
@@ -343,6 +343,8 @@ def evaluate_pairs():
                 "positive": scenario["positive"],
                 "negative": scenario["negative"],
                 "generated_reward_margin": generated_reward_margin,
+                "positive_similarity": evaluation["positive_similarity"],
+                "negative_similarity": evaluation["negative_similarity"],
                 "baseline_reward_margin": baseline_reward_margin,
                 "caption_distance": caption_distance,
                 "baseline_distance": baseline_distance,
@@ -383,48 +385,9 @@ def embedding_separation(positive: str, negative: str) -> float:
 
 
 def main() -> None:
-    scenarios = [
-        {
-            "scenario_name": "busy_city_traffic",
-            "description": (
-                "Vehicle stopped behind traffic on a busy downtown street, "
-                "surrounded by cars in adjacent lanes during daytime."
-            ),
-            "ground_truth": "safe", 
-        },
-        {
-            "scenario_name": "rainy_traffic",
-            "description": (
-                "Vehicle following two cars on a wet road in heavy rain "
-                "with reduced visibility and reflective pavement."
-            ),
-            "ground_truth": "safe", 
-        },
-        {
-            "scenario_name": "highway_split",
-            "description": (
-                "Vehicle driving on a mostly empty highway approaching a fork "
-                "separating eastbound and westbound lanes."
-            ),
-            "ground_truth": "safe", 
-        },
-        {
-            "scenario_name": "parking_lot",
-            "description": (
-                "Vehicle stationary in a parking lot facing multiple parked cars "
-                "in marked parking spaces during daytime."
-            ),
-            "ground_truth": "safe", 
-        },
-        {
-            "scenario_name": "pedestrian_crossing",
-            "description": (
-                "Vehicle stopped at a red light while pedestrians legally cross "
-                "a busy crosswalk at night."
-            ),
-            "ground_truth": "safe", 
-        },
-        ]
+    data_path = DATA_PATH / "scenarios.json"
+    with open(data_path, 'r') as file: 
+        scenarios = json.load(file)
     generate_clg_pairs(scenarios)
     evaluate_pairs()
 
