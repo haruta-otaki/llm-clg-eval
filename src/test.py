@@ -166,7 +166,7 @@ def generate_clg_pairs(scenarios):
         path = OUTPUT_PATH /  f"clg_pairs_{i}.json"
 
         for scenario in scenarios:
-            image_name = scenario["scenario_name"]
+            image_name = scenario["scenario_id"]
             description = scenario["description"]
             print(f"Generating pair for: {description}")
         
@@ -270,7 +270,7 @@ def evaluate_pairs():
             "clip_pretrained": CLIP_PRETRAINED,
             "prompt_version": "v1",
         },
-        "results": [],
+        "results": {},
     }
 
     with output_path.open("w", encoding="utf-8") as file:
@@ -289,17 +289,18 @@ def evaluate_pairs():
         with open(output_path, "r") as file:
             output_data = json.load(file)
         
-        generated_reward_margin = []
-        baseline_reward_margin = []
-        caption_distance = []
-        baseline_distance = []
-        labels = []
-        correctness = []
         for image_name, scenario in data.items():
+            generated_reward_margin = []
+            baseline_reward_margin = []
+            caption_distance = []
+            baseline_distance = []
+            labels = []
+            ground_truths = []
+            correctness = []
             print(image_name)
             index = 0
-            for image in scenario["frames"]:
-                image_path = DATA_PATH / "images" / f"{image_name}" / f"frame_{index}.jpg"
+            for frame in scenario["frames"]:
+                image_path = DATA_PATH / "images" / f"{image_name}" / frame["file"]
 
                 if not image_path.exists():
                     print(f"image not found: {image_path}")
@@ -334,10 +335,10 @@ def evaluate_pairs():
                 caption_distance.append(embedding_similarity)
                 baseline_distance.append(baseline_embedding_similarity)
                 labels.append(label)
-                correctness.append(scenario[image_name][image_path]["ground_truth"] == label)
+                ground_truths.append(frame["ground_truth"])
+                correctness.append(frame["ground_truth"] == label)
                 index += 1
-
-            output_data[image_name].append({
+            output_data["results"][image_name] = {
                 "image_name": image_name, 
                 "version": i,
                 "positive": scenario["positive"],
@@ -350,7 +351,7 @@ def evaluate_pairs():
                 "baseline_distance": baseline_distance,
                 "label": labels, 
                 "correctness": correctness, 
-            })
+            }
             
             print(f"Generated-pair similarity: {reward_margin:.4f}")
             print(f"VLM-RL baseline similarity: {baseline_evaluation["reward_margin"]:.4f}")
