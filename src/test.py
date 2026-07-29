@@ -176,10 +176,9 @@ def generate_clg_pairs(scenarios):
                 # convert the Pydantic CLGPair object into a regular dictionary.
                 pairs[image_name] = {
                     "description": description,
-                    "frames":  scenario["frames"], 
+                    "frames":  scenario['frames'], 
                     "positive": pair.positive,
-                    "negative": pair.negative,
-                    "ground_truth": scenario["ground_truth"],
+                    "negative": pair.negative
                 }
                 print(f"  Positive: {pair.positive}")
                 print(f"  Negative: {pair.negative}")
@@ -270,7 +269,7 @@ def evaluate_pairs():
             "clip_pretrained": CLIP_PRETRAINED,
             "prompt_version": "v1",
         },
-        "results": {},
+        "results": [],
     }
 
     with output_path.open("w", encoding="utf-8") as file:
@@ -338,7 +337,7 @@ def evaluate_pairs():
                 ground_truths.append(frame["ground_truth"])
                 correctness.append(frame["ground_truth"] == label)
                 index += 1
-            output_data["results"][image_name] = {
+            output_data["results"].append({
                 "image_name": image_name, 
                 "version": i,
                 "positive": scenario["positive"],
@@ -351,10 +350,10 @@ def evaluate_pairs():
                 "baseline_distance": baseline_distance,
                 "label": labels, 
                 "correctness": correctness, 
-            }
+            })
             
             print(f"Generated-pair similarity: {reward_margin:.4f}")
-            print(f"VLM-RL baseline similarity: {baseline_evaluation["reward_margin"]:.4f}")
+            print(f"VLM-RL baseline similarity: {baseline_evaluation['reward_margin']:.4f}")
             print(f"Generated-pair embedding similarity: {embedding_similarity}")
             print(f"VLM-RL baseline embedding similarity: {baseline_embedding_similarity}")
             print()
@@ -386,10 +385,10 @@ def embedding_separation(positive: str, negative: str) -> float:
 
 
 def main() -> None:
-    data_path = DATA_PATH / "scenarios.json"
-    with open(data_path, 'r') as file: 
-        scenarios = json.load(file)
-    generate_clg_pairs(scenarios)
+    # data_path = DATA_PATH / "scenarios.json"
+    # with open(data_path, 'r') as file: 
+    #     scenarios = json.load(file)
+    # generate_clg_pairs(scenarios)
     evaluate_pairs()
 
 if __name__ == "__main__":
