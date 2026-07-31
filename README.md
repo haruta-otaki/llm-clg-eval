@@ -1,77 +1,172 @@
-# llm-clg-eval
- 
-Evaluating whether LLM-generated contrasting language-goal (CLG) pairs produce a usable CLIP-based reward signal for autonomous driving RL — and diagnosing where they fail.
- 
-## Background
- 
-[VLM-RL (2025)] drives an RL reward with one **fixed** CLG pair scored by CLIP:
-> positive: "the road is clear" · negative: "two cars have collided"
- 
-[DriveMind (2026)] generates pairs **dynamically per episode**, but aggregate gains over VLM-RL are small (SR 0.93 → 0.97; progress metrics ~flat). This repo is a low-cost pilot investigating whether CLG-pair *quality* explains that gap — before running any RL.
- 
-## What this repo does
- 
-1. **Generate** scenario-conditioned CLG pairs with a local LLM (qwen2.5:7b via Ollama, structured output via LangChain + Pydantic).
-2. **Measure text separation** — cosine similarity between a pair's positive and negative captions in CLIP (open_clip ViT-L-14) text space. A pair that is collapsed here cannot discriminate any image.
-3. **Score real dashcam frames** against each pair: `reward = cos(img, pos) − cos(img, neg)`. All five test frames depict safe states, so a working pair should score positive > negative.
-4. **Compare against the VLM-RL static baseline pair** on both metrics.
-## Key result
- 
-Across four prompt iterations, four distinct failure modes were identified and fixed:
- 
-| Version | Failure mode | Outcome |
-|---|---|---|
-| v1 | pos/neg captions collapsed in CLIP text space | negative won on 5/5 safe images |
-| v2 | same verb + different adverb ≠ contrast for CLIP | fixed 2/5; text separation and image bias moved together |
-| v3 | invisible procedural contrasts, unmatched specificity, inferred future effects | unstuck worst scenario (0.82 → 0.57 separation) |
-| v4 | **captions described the ego vehicle — invisible in dashcam frames** | **4/5 correct; beats static baseline (2/5) on safe-frame classification** |
- 
-Supported hypothesis: dynamic CLG generation helps mainly in **collision-consequence** scenarios (concrete visible negatives come naturally to LLMs) and not in **procedural/positional** ones — consistent with DriveMind's gains concentrating in collision/success metrics.
- 
+# CLG Pair Quality: Does Caption Quality Explain DriveMind's Edge Over VLM-RL?
+
+Investigates whether LLM-generated Contrasting Language-Goal (CLG) reward
+captions — not just the presence of an LLM in the loop — explain why
+DriveMind (2026, dynamic per-episode CLG generation) outperforms VLM-RL
+(2025, fixed generic reward captions) on CARLA driving benchmarks
+(0.93 → 0.97 success rate).
+
+**Who this is for:** anyone continuing this pilot, reviewing it for BlueDot,
+or trying to reproduce the numbers. **Why read it:** the pipeline has a few
+non-obvious moving parts (a local LLM, a fixed CLIP checkpoint, a specific
+JSON schema between stages) and the current results complicate the original
+hypothesis in ways worth knowing before you rerun anything.
+
+---
+
+## Status
+
+Pilot complete: 9 scenarios × 5 frames × 5 LLM paraphrase runs = 225 scored
+generated-pair evaluations, plus 45 baseline evaluations. See
+`CLG_Pair_Quality_Action_Plan.docx` for the full prioritized next-steps list.
+
+| Metric | Value |
+|---|---|
+| Generated-pair accuracy (avg. of 5 paraphrase runs) | 46.2% |
+| VLM-RL baseline accuracy (fixed pair) | 40.0% |
+| Best / worst single paraphrase run | 53.3% / 37.8% |
+| Correlation: caption text distance vs. reward margin | r = −0.19 |
+| Scenarios that flip predicted safe/unsafe sign across 5 paraphrases | 7 of 9 |
+
+**Headline caveat:** the collision-vs-procedural taxonomy this pilot was
+built to test does not currently predict its own results (see Action Plan,
+"Where Things Stand"). Treat all numbers above as pilot-stage, not
+confirmed findings.
+
+---
+
+## Repository Structure
+
+```
+llm-clg-eval/
+├── src/
+│   ├── data_processing.py   # yt-dlp download + OpenCV frame extraction
+│   ├── test.py               # CLG generation (Ollama) + CLIP evaluation
+│   ├── reward_analysis.py    # charts + executive summary table (real data)
+│   └── visualization.py      # 5-figure diagnostic suite (⚠ synthetic data — see Known Issues)
+├── data/
+│   ├── videos/                # raw downloaded YouTube dashcam segments (.mp4)
+│   ├── images/<scenario>/     # extracted frames, 1/sec, 5 per scenario
+│   └── scenarios.json         # 9 scenarios × 5 frames, human-labeled ground truth
+└── outputs/
+    ├── clg_pairs_0.json … clg_pairs_4.json   # 5 independent paraphrase runs
+    ├── output.json                            # scored results (one row per scenario × version)
+    └── executive_summary.csv                  # per-scenario stats (from reward_analysis.py)
+```
+
+---
+
+## Pipeline
+
+```
+YouTube dashcam videos
+        │  (yt-dlp)
+        ▼
+data/videos/*.mp4
+        │  (OpenCV, 1 fps, 5s clips)
+        ▼
+data/images/<scenario>/frame_NNNNNN_tX.XXs.jpg  ──┐
+                                                    │
+scenarios.json (ground truth, hand-labeled)  ──────┤
+                                                    ▼
+                              test.py: generate_clg_pairs()
+                              Ollama qwen2.5:7b, 5 paraphrase runs,
+                              Pydantic-validated {positive, negative}
+                                                    │
+                                                    ▼
+                        clg_pairs_0.json … clg_pairs_4.json
+                                                    │
+                              test.py: evaluate_pairs()
+                              CLIP ViT-L-14 (laion2b_s32b_b82k)
+                              scores each frame against the generated
+                              pair AND a fixed VLM-RL baseline pair
+                                                    │
+                                                    ▼
+                                             output.json
+                                                    │
+                              reward_analysis.py (loads output.json
+                              + scenarios.json for ground truth)
+                                                    │
+                                                    ▼
+                    3 charts (PNG) + executive_summary.csv
+```
+
+---
+
 ## Setup
- 
+
+**Python dependencies:**
 ```bash
-conda create -n clg python=3.11
-conda activate clg
-pip install torch open_clip_torch pillow langchain-core langchain-ollama pydantic
- 
-# LLM backend
-ollama pull qwen2.5:7b
+pip install langchain-core langchain-ollama pydantic torch Pillow open_clip_torch \
+            opencv-python yt-dlp numpy pandas matplotlib --break-system-packages
 ```
- 
-## Usage
- 
+
+**Ollama** (local LLM inference for CLG generation):
 ```bash
-python src/test.py
+ollama serve                 # start the server if not already running
+ollama pull qwen2.5:7b       # the model test.py calls
+curl http://localhost:11434/api/tags   # sanity check it's actually reachable
 ```
- 
-- Pair generation writes `outputs/clg_pairs.json` (scenario → {description, positive, negative}).
-- Evaluation loads each `<scenario>.jpg`, prints per-pair token-length validity, image-text similarities, the pos−neg reward, and text-only embedding separation, for both generated pairs and the VLM-RL baseline.
-Toggle generation vs. evaluation via the calls in `main()`.
- 
-## Repo structure
- 
+`generate_clg_pairs()` currently fails silently (writes `{"error": ...}` per
+scenario) if Ollama isn't reachable — always verify connectivity first.
+
+**CLIP:** downloaded automatically by `open_clip` on first run
+(`ViT-L-14` / `laion2b_s32b_b82k`, ~890MB).
+
+---
+
+## How to Run
+
+```bash
+# 1. Build the dataset (only needed once, or when adding new scenarios)
+python3 src/data_processing.py
+
+# 2. Generate CLG pairs + score against CLIP
+#    (runs both generate_clg_pairs() and evaluate_pairs() via main())
+python3 src/test.py
+
+# 3. Produce charts + the executive summary table from real output.json
+python3 src/reward_analysis.py
 ```
-src/test.py          # generation + CLIP scoring pipeline
-outputs/clg_pairs.json
-outputs/*.jpg        # five dashcam test frames (safe states)
-```
- 
-## Limitations
- 
-- n=5 images, one frame per scenario, safe states only — sign checks, not AUC.
-- BDD100K-style dashcam data contains no true unsafe frames; discrimination testing requires scripted CARLA collection (planned).
-- Pilot findings are mapped onto aggregate benchmark numbers; RL-side confounds (algorithm, reward weighting) are not controlled here.
-## Roadmap
- 
-- [ ] Paraphrase-stability test (5 generations/scenario at temperature > 0)
-- [ ] CARLA frame collection with hood-mounted camera: scripted unsafe states for true negatives
-- [ ] Per-category AUC-ROC: generated pairs vs. static baseline
-- [ ] Model-scale axis: ViT-B-32 vs. L-14 vs. bigG on the same frames
- 
 
+If `clg_pairs_0.json` … `clg_pairs_4.json` already exist and you only need
+to re-score them (e.g., after a bug fix in `evaluate_pairs()`), call
+`evaluate_pairs()` directly instead of `main()` to skip re-running the LLM.
 
+---
 
+## Known Issues
 
+- **`visualization.py` runs on synthetic placeholder data**, not
+  `output.json`. Use `reward_analysis.py` for real figures until this is
+  rewired.
+- **`output.json` doesn't save baseline correctness/labels.**
+  `reward_analysis.py` reconstructs them from `scenarios.json` at analysis
+  time rather than reading them directly.
+- **`AMBIGUITY_THRESHOLD = 0.01`** (used to bucket reward margins into
+  safe/unsafe/ambiguous) is currently unvalidated — a sensitivity sweep is
+  planned but not yet run.
+- **The 9 scenarios vary uncontrolled** across weather, time of day, and
+  road type at the same time they vary in scenario type, confounding any
+  accuracy comparison. Planned fix: move to CARLA for matched
+  safe/unsafe counterfactuals.
+- **CLG generation is text-only** (`qwen2.5:7b` never sees the frame it's
+  captioning) — a deliberate pilot design choice, not an oversight, but one
+  that should be named explicitly when comparing against DriveMind.
 
+Full prioritized fix list: `CLG_Pair_Quality_Action_Plan.docx`.
 
+---
+
+## Research Context
+
+- **VLM-RL** (2025): contrasts dynamic CLIP embeddings against a single
+  fixed generic caption pair for denser RL rewards; struggles with evolving
+  scenes and sparse feedback.
+- **DriveMind** (2026): generates CLG pairs dynamically, per episode,
+  instead of reusing one fixed pair. Reported CARLA success rate: 0.93 →
+  0.97 (a 57% relative reduction in failures) over VLM-RL.
+- **Open question this repo is trying to answer:** does DriveMind's gain
+  come from generating pairs per episode at all, or specifically from
+  generating *visually well-separated* pairs — and if the latter, which
+  scenario types benefit and which don't?
