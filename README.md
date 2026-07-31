@@ -42,8 +42,7 @@ llm-clg-eval/
 ├── src/
 │   ├── data_processing.py   # yt-dlp download + OpenCV frame extraction
 │   ├── test.py               # CLG generation (Ollama) + CLIP evaluation
-│   ├── reward_analysis.py    # charts + executive summary table (real data)
-│   └── visualization.py      # 5-figure diagnostic suite (⚠ synthetic data — see Known Issues)
+│   └── visualization.py      # charts + executive summary table (real data)
 ├── data/
 │   ├── videos/                # raw downloaded YouTube dashcam segments (.mp4)
 │   ├── images/<scenario>/     # extracted frames, 1/sec, 5 per scenario
@@ -51,7 +50,10 @@ llm-clg-eval/
 └── outputs/
     ├── clg_pairs_0.json … clg_pairs_4.json   # 5 independent paraphrase runs
     ├── output.json                            # scored results (one row per scenario × version)
-    └── executive_summary.csv                  # per-scenario stats (from reward_analysis.py)
+    ├── executive_summary.csv                  # per-scenario stats (mean, SD, accuracy%, r)
+    ├── reward_margin_by_scenario.png          # baseline vs. generated, by scenario
+    ├── separation_plot.png                    # text separation vs. reward margin, 18 pts
+    └── stability_by_scenario.png              # paraphrase stability with ambiguity band
 ```
 
 ---
@@ -84,7 +86,7 @@ scenarios.json (ground truth, hand-labeled)  ──────┤
                                                     ▼
                                              output.json
                                                     │
-                              reward_analysis.py (loads output.json
+                              visualization.py (loads output.json
                               + scenarios.json for ground truth)
                                                     │
                                                     ▼
@@ -126,7 +128,7 @@ python3 src/data_processing.py
 python3 src/test.py
 
 # 3. Produce charts + the executive summary table from real output.json
-python3 src/reward_analysis.py
+python3 src/visualization.py
 ```
 
 If `clg_pairs_0.json` … `clg_pairs_4.json` already exist and you only need
@@ -137,12 +139,13 @@ to re-score them (e.g., after a bug fix in `evaluate_pairs()`), call
 
 ## Known Issues
 
-- **`visualization.py` runs on synthetic placeholder data**, not
-  `output.json`. Use `reward_analysis.py` for real figures until this is
-  rewired.
 - **`output.json` doesn't save baseline correctness/labels.**
-  `reward_analysis.py` reconstructs them from `scenarios.json` at analysis
+  `visualization.py` reconstructs them from `scenarios.json` at analysis
   time rather than reading them directly.
+- **`output.json` doesn't save per-frame ground truth either** — same
+  reason, same fallback to `scenarios.json`. If both are ever added
+  directly to `output.json`, `visualization.py` will use them automatically
+  and skip loading `scenarios.json`.
 - **`AMBIGUITY_THRESHOLD = 0.01`** (used to bucket reward margins into
   safe/unsafe/ambiguous) is currently unvalidated — a sensitivity sweep is
   planned but not yet run.
@@ -153,6 +156,10 @@ to re-score them (e.g., after a bug fix in `evaluate_pairs()`), call
 - **CLG generation is text-only** (`qwen2.5:7b` never sees the frame it's
   captioning) — a deliberate pilot design choice, not an oversight, but one
   that should be named explicitly when comparing against DriveMind.
+- **The collision-vs-procedural taxonomy doesn't yet predict the pilot's
+  own results** — `parked_van_occlusion` (a hazard case) loses to baseline
+  by 36pp, while `urban_following` (no incident at all) is the single
+  biggest win. Needs rework before it's worth testing at CARLA scale.
 
 Full prioritized fix list: `CLG_Pair_Quality_Action_Plan.docx`.
 
