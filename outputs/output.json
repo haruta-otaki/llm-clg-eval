@@ -1,0 +1,2261 @@
+{
+    "general_information": {
+        "llm_model": "qwen2.5:7b",
+        "temperature": 0.7,
+        "clip_model": "ViT-L-14",
+        "clip_pretrained": "laion2b_s32b_b82k",
+        "prompt_version": "v1"
+    },
+    "results": [
+        {
+            "image_name": "adjacent_lane_merge",
+            "version": 0,
+            "positive": "White car maintains steady distance, road clear ahead.",
+            "negative": "White car swerves suddenly towards my lane, water splashes up.",
+            "generated_reward_margin": [
+                -0.013026386499404907,
+                -0.019922524690628052,
+                -0.03170374035835266,
+                -0.015159934759140015,
+                -0.00320395827293396
+            ],
+            "positive_similarity": 0.2733742594718933,
+            "negative_similarity": 0.27657821774482727,
+            "baseline_reward_margin": [
+                0.0010204613208770752,
+                0.0023465752601623535,
+                0.013391077518463135,
+                -0.005330860614776611,
+                0.018839433789253235
+            ],
+            "caption_distance": [
+                0.269009530544281,
+                0.269009530544281,
+                0.269009530544281,
+                0.269009530544281,
+                0.269009530544281
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "ambiguous"
+            ],
+            "correctness": [
+                false,
+                false,
+                true,
+                true,
+                false
+            ]
+        },
+        {
+            "image_name": "night_pedestrian",
+            "version": 0,
+            "positive": "Vehicles on crossroad yield, lights reflecting off wet pavement.",
+            "negative": "Sudden brake lights ahead, cars swerving right.",
+            "generated_reward_margin": [
+                -0.050872400403022766,
+                -0.05450156331062317,
+                -0.06545841693878174,
+                -0.04318737983703613,
+                -0.04361028969287872
+            ],
+            "positive_similarity": 0.20551292598247528,
+            "negative_similarity": 0.249123215675354,
+            "baseline_reward_margin": [
+                -0.036480844020843506,
+                -0.036329835653305054,
+                -0.06696712970733643,
+                -0.032934680581092834,
+                -0.024113953113555908
+            ],
+            "caption_distance": [
+                0.38197267055511475,
+                0.38197267055511475,
+                0.38197267055511475,
+                0.38197267055511475,
+                0.38197267055511475
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe"
+            ],
+            "correctness": [
+                false,
+                false,
+                true,
+                true,
+                true
+            ]
+        },
+        {
+            "image_name": "wet_adjacent_traffic",
+            "version": 0,
+            "positive": "SUV maintaining distance, traffic flows smoothly.",
+            "negative": "SUV veers left, blocking my path.",
+            "generated_reward_margin": [
+                0.023079290986061096,
+                0.025118395686149597,
+                0.03183688223361969,
+                0.030326783657073975,
+                0.02125321328639984
+            ],
+            "positive_similarity": 0.2468303143978119,
+            "negative_similarity": 0.22557710111141205,
+            "baseline_reward_margin": [
+                0.002390563488006592,
+                -0.00703960657119751,
+                -0.012825742363929749,
+                -0.009398221969604492,
+                0.006545066833496094
+            ],
+            "caption_distance": [
+                0.31322813034057617,
+                0.31322813034057617,
+                0.31322813034057617,
+                0.31322813034057617,
+                0.31322813034057617
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "safe",
+                "safe",
+                "safe",
+                "safe",
+                "safe"
+            ],
+            "correctness": [
+                false,
+                false,
+                false,
+                false,
+                false
+            ]
+        },
+        {
+            "image_name": "parked_van_occlusion",
+            "version": 0,
+            "positive": "A large gap between the DHL van and next vehicle allows clear visibility.",
+            "negative": "The DHL van's rear door opens into my lane.",
+            "generated_reward_margin": [
+                0.006740540266036987,
+                0.004960238933563232,
+                0.014535516500473022,
+                0.03347082436084747,
+                0.04515783488750458
+            ],
+            "positive_similarity": 0.24537688493728638,
+            "negative_similarity": 0.2002190500497818,
+            "baseline_reward_margin": [
+                -0.016758576035499573,
+                -0.014127925038337708,
+                -0.023576244711875916,
+                -0.02680385112762451,
+                -0.024900078773498535
+            ],
+            "caption_distance": [
+                0.24735987186431885,
+                0.24735987186431885,
+                0.24735987186431885,
+                0.24735987186431885,
+                0.24735987186431885
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "ambiguous",
+                "ambiguous",
+                "safe",
+                "safe",
+                "safe"
+            ],
+            "correctness": [
+                false,
+                false,
+                false,
+                false,
+                false
+            ]
+        },
+        {
+            "image_name": "night_vehicle_crossing",
+            "version": 0,
+            "positive": "Lane clear, cars passing safely in distance.",
+            "negative": "A pedestrian suddenly steps into the road ahead.",
+            "generated_reward_margin": [
+                0.051450952887535095,
+                0.05337989330291748,
+                0.05288088321685791,
+                0.05106112360954285,
+                0.05163872241973877
+            ],
+            "positive_similarity": 0.2663050889968872,
+            "negative_similarity": 0.21466636657714844,
+            "baseline_reward_margin": [
+                7.2479248046875e-05,
+                0.0006131976842880249,
+                -0.005827218294143677,
+                -0.03255915641784668,
+                -0.03381262719631195
+            ],
+            "caption_distance": [
+                0.3928259611129761,
+                0.3928259611129761,
+                0.3928259611129761,
+                0.3928259611129761,
+                0.3928259611129761
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "safe",
+                "safe",
+                "safe",
+                "safe",
+                "safe"
+            ],
+            "correctness": [
+                true,
+                false,
+                false,
+                false,
+                false
+            ]
+        },
+        {
+            "image_name": "failure_to_yield",
+            "version": 0,
+            "positive": "Vehicles slowing down at yield sign, clear path ahead.",
+            "negative": "A vehicle running the red light speeding into intersection.",
+            "generated_reward_margin": [
+                -0.033871084451675415,
+                -0.053859978914260864,
+                -0.04345589876174927,
+                0.008413955569267273,
+                -0.015536651015281677
+            ],
+            "positive_similarity": 0.24223171174526215,
+            "negative_similarity": 0.2577683627605438,
+            "baseline_reward_margin": [
+                0.0035724937915802,
+                -0.011681556701660156,
+                -0.011293083429336548,
+                -0.006946787238121033,
+                0.0020647943019866943
+            ],
+            "caption_distance": [
+                0.3547669053077698,
+                0.3547669053077698,
+                0.3547669053077698,
+                0.3547669053077698,
+                0.3547669053077698
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "ambiguous",
+                "unsafe"
+            ],
+            "correctness": [
+                false,
+                true,
+                true,
+                false,
+                true
+            ]
+        },
+        {
+            "image_name": "night_lead_braking",
+            "version": 0,
+            "positive": "Taxi smoothly navigating intersection, turning right ahead.",
+            "negative": "A car speeding into my lane from left, headlights blinding.",
+            "generated_reward_margin": [
+                0.10735201835632324,
+                0.09849131107330322,
+                0.11746498942375183,
+                0.11328014731407166,
+                0.09605410695075989
+            ],
+            "positive_similarity": 0.34129515290260315,
+            "negative_similarity": 0.24524104595184326,
+            "baseline_reward_margin": [
+                0.005153149366378784,
+                -0.004751473665237427,
+                -0.005954250693321228,
+                -0.01053917407989502,
+                -0.007471486926078796
+            ],
+            "caption_distance": [
+                0.38664954900741577,
+                0.38664954900741577,
+                0.38664954900741577,
+                0.38664954900741577,
+                0.38664954900741577
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "safe",
+                "safe",
+                "safe",
+                "safe",
+                "safe"
+            ],
+            "correctness": [
+                true,
+                true,
+                true,
+                false,
+                false
+            ]
+        },
+        {
+            "image_name": "left_turn_ahead",
+            "version": 0,
+            "positive": "Traffic flows smoothly through intersection, stop sign ahead.",
+            "negative": "A vehicle runs the red light, speeding toward cross traffic.",
+            "generated_reward_margin": [
+                -0.04012101888656616,
+                -0.04024466872215271,
+                -0.06550121307373047,
+                -0.025479763746261597,
+                -0.0023694783449172974
+            ],
+            "positive_similarity": 0.2438000738620758,
+            "negative_similarity": 0.2461695522069931,
+            "baseline_reward_margin": [
+                0.004490107297897339,
+                -0.015150472521781921,
+                -0.016932427883148193,
+                0.013735085725784302,
+                0.022586479783058167
+            ],
+            "caption_distance": [
+                0.29942184686660767,
+                0.29942184686660767,
+                0.29942184686660767,
+                0.29942184686660767,
+                0.29942184686660767
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "ambiguous"
+            ],
+            "correctness": [
+                false,
+                false,
+                false,
+                false,
+                false
+            ]
+        },
+        {
+            "image_name": "urban_following",
+            "version": 0,
+            "positive": "Traffic flows smoothly behind multiple cars.",
+            "negative": "A vehicle brakes suddenly ahead, causing congestion.",
+            "generated_reward_margin": [
+                0.026805967092514038,
+                0.0326848030090332,
+                0.032310932874679565,
+                0.022701293230056763,
+                0.018088579177856445
+            ],
+            "positive_similarity": 0.28984910249710083,
+            "negative_similarity": 0.2717605233192444,
+            "baseline_reward_margin": [
+                -0.0055791884660720825,
+                -0.013631194829940796,
+                -0.024927198886871338,
+                -0.008789673447608948,
+                -0.013269349932670593
+            ],
+            "caption_distance": [
+                0.2557413578033447,
+                0.2557413578033447,
+                0.2557413578033447,
+                0.2557413578033447,
+                0.2557413578033447
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "safe",
+                "safe",
+                "safe",
+                "safe",
+                "safe"
+            ],
+            "correctness": [
+                true,
+                true,
+                true,
+                true,
+                true
+            ]
+        },
+        {
+            "image_name": "adjacent_lane_merge",
+            "version": 1,
+            "positive": "White car maintains distance, clear lane markings visible.",
+            "negative": "Hydraulic smoke from a vehicle up ahead, water spray flying.",
+            "generated_reward_margin": [
+                0.0807088315486908,
+                0.06958796083927155,
+                0.06981708109378815,
+                0.07265880703926086,
+                0.08050191402435303
+            ],
+            "positive_similarity": 0.2842390537261963,
+            "negative_similarity": 0.20373713970184326,
+            "baseline_reward_margin": [
+                0.0010204613208770752,
+                0.0023465752601623535,
+                0.013391077518463135,
+                -0.005330860614776611,
+                0.018839433789253235
+            ],
+            "caption_distance": [
+                0.505359560251236,
+                0.505359560251236,
+                0.505359560251236,
+                0.505359560251236,
+                0.505359560251236
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "safe",
+                "safe",
+                "safe",
+                "safe",
+                "safe"
+            ],
+            "correctness": [
+                true,
+                false,
+                false,
+                false,
+                false
+            ]
+        },
+        {
+            "image_name": "night_pedestrian",
+            "version": 1,
+            "positive": "Vehicles parked neatly, road ahead clear.",
+            "negative": "A vehicle suddenly braking in my path.",
+            "generated_reward_margin": [
+                -0.028181150555610657,
+                -0.039707839488983154,
+                -0.06700173020362854,
+                -0.061351194977760315,
+                -0.030359238386154175
+            ],
+            "positive_similarity": 0.21089491248130798,
+            "negative_similarity": 0.24125415086746216,
+            "baseline_reward_margin": [
+                -0.036480844020843506,
+                -0.036329835653305054,
+                -0.06696712970733643,
+                -0.032934680581092834,
+                -0.024113953113555908
+            ],
+            "caption_distance": [
+                0.4279125928878784,
+                0.4279125928878784,
+                0.4279125928878784,
+                0.4279125928878784,
+                0.4279125928878784
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe"
+            ],
+            "correctness": [
+                false,
+                false,
+                true,
+                true,
+                true
+            ]
+        },
+        {
+            "image_name": "wet_adjacent_traffic",
+            "version": 1,
+            "positive": "SUV travels safely to right of dashed line, traffic flows smoothly.",
+            "negative": "SUV veers left, causing nearby cars to swerve abruptly.",
+            "generated_reward_margin": [
+                0.008509218692779541,
+                -0.0027678608894348145,
+                0.012338250875473022,
+                0.007321059703826904,
+                0.013393193483352661
+            ],
+            "positive_similarity": 0.28122884035110474,
+            "negative_similarity": 0.2678356468677521,
+            "baseline_reward_margin": [
+                0.002390563488006592,
+                -0.00703960657119751,
+                -0.012825742363929749,
+                -0.009398221969604492,
+                0.006545066833496094
+            ],
+            "caption_distance": [
+                0.20808273553848267,
+                0.20808273553848267,
+                0.20808273553848267,
+                0.20808273553848267,
+                0.20808273553848267
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "ambiguous",
+                "ambiguous",
+                "safe",
+                "ambiguous",
+                "safe"
+            ],
+            "correctness": [
+                true,
+                true,
+                false,
+                true,
+                false
+            ]
+        },
+        {
+            "image_name": "parked_van_occlusion",
+            "version": 1,
+            "positive": "Large DHL van parked by curb, clear path visible beyond.",
+            "negative": "Truck's rear end obstructs view, obscuring crosswalk behind.",
+            "generated_reward_margin": [
+                0.04973399639129639,
+                0.04995465278625488,
+                0.0548725426197052,
+                -0.08554063737392426,
+                -0.08302906155586243
+            ],
+            "positive_similarity": 0.1705208122730255,
+            "negative_similarity": 0.25354987382888794,
+            "baseline_reward_margin": [
+                -0.016758576035499573,
+                -0.014127925038337708,
+                -0.023576244711875916,
+                -0.02680385112762451,
+                -0.024900078773498535
+            ],
+            "caption_distance": [
+                0.5512604713439941,
+                0.5512604713439941,
+                0.5512604713439941,
+                0.5512604713439941,
+                0.5512604713439941
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "safe",
+                "safe",
+                "safe",
+                "unsafe",
+                "unsafe"
+            ],
+            "correctness": [
+                true,
+                false,
+                false,
+                true,
+                true
+            ]
+        },
+        {
+            "image_name": "night_vehicle_crossing",
+            "version": 1,
+            "positive": "Lane straight ahead, buildings lit by streetlights to sides.",
+            "negative": "Car suddenly merges into lane from right, blocking path.",
+            "generated_reward_margin": [
+                -0.06951053440570831,
+                -0.06803534924983978,
+                -0.07836556434631348,
+                -0.1176329255104065,
+                -0.09656575322151184
+            ],
+            "positive_similarity": 0.20784878730773926,
+            "negative_similarity": 0.3044145405292511,
+            "baseline_reward_margin": [
+                7.2479248046875e-05,
+                0.0006131976842880249,
+                -0.005827218294143677,
+                -0.03255915641784668,
+                -0.03381262719631195
+            ],
+            "caption_distance": [
+                0.4287388324737549,
+                0.4287388324737549,
+                0.4287388324737549,
+                0.4287388324737549,
+                0.4287388324737549
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe"
+            ],
+            "correctness": [
+                false,
+                true,
+                true,
+                true,
+                true
+            ]
+        },
+        {
+            "image_name": "failure_to_yield",
+            "version": 1,
+            "positive": "Vehicles slow at yield sign, crossroad clear.",
+            "negative": "A vehicle speeds through intersection, nearly colliding.",
+            "generated_reward_margin": [
+                -0.0614616721868515,
+                -0.07416796684265137,
+                -0.0745285302400589,
+                -0.06280334293842316,
+                -0.053213492035865784
+            ],
+            "positive_similarity": 0.21541748940944672,
+            "negative_similarity": 0.2686309814453125,
+            "baseline_reward_margin": [
+                0.0035724937915802,
+                -0.011681556701660156,
+                -0.011293083429336548,
+                -0.006946787238121033,
+                0.0020647943019866943
+            ],
+            "caption_distance": [
+                0.3455451726913452,
+                0.3455451726913452,
+                0.3455451726913452,
+                0.3455451726913452,
+                0.3455451726913452
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe"
+            ],
+            "correctness": [
+                false,
+                true,
+                true,
+                true,
+                true
+            ]
+        },
+        {
+            "image_name": "night_lead_braking",
+            "version": 1,
+            "positive": "Taxi moving smoothly straight ahead, clear road.",
+            "negative": "Lead car braking suddenly, nearby vehicle swerving.",
+            "generated_reward_margin": [
+                0.07334715127944946,
+                0.07721593976020813,
+                0.09439384937286377,
+                0.07858087122440338,
+                0.08324287831783295
+            ],
+            "positive_similarity": 0.31142741441726685,
+            "negative_similarity": 0.2281845360994339,
+            "baseline_reward_margin": [
+                0.005153149366378784,
+                -0.004751473665237427,
+                -0.005954250693321228,
+                -0.01053917407989502,
+                -0.007471486926078796
+            ],
+            "caption_distance": [
+                0.36887532472610474,
+                0.36887532472610474,
+                0.36887532472610474,
+                0.36887532472610474,
+                0.36887532472610474
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "safe",
+                "safe",
+                "safe",
+                "safe",
+                "safe"
+            ],
+            "correctness": [
+                true,
+                true,
+                true,
+                false,
+                false
+            ]
+        },
+        {
+            "image_name": "left_turn_ahead",
+            "version": 1,
+            "positive": "Vehicles navigating through intersection, stop sign visible ahead.",
+            "negative": "A vehicle running the red light approaching from my left.",
+            "generated_reward_margin": [
+                -0.023814737796783447,
+                -0.01778554916381836,
+                -0.022950291633605957,
+                -0.01476183533668518,
+                -0.012345761060714722
+            ],
+            "positive_similarity": 0.2677666246891022,
+            "negative_similarity": 0.2801123857498169,
+            "baseline_reward_margin": [
+                0.004490107297897339,
+                -0.015150472521781921,
+                -0.016932427883148193,
+                0.013735085725784302,
+                0.022586479783058167
+            ],
+            "caption_distance": [
+                0.3543224334716797,
+                0.3543224334716797,
+                0.3543224334716797,
+                0.3543224334716797,
+                0.3543224334716797
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe"
+            ],
+            "correctness": [
+                false,
+                false,
+                false,
+                false,
+                false
+            ]
+        },
+        {
+            "image_name": "urban_following",
+            "version": 1,
+            "positive": "Several cars travel slowly ahead, bus in next lane.",
+            "negative": "A vehicle abruptly stops directly in front, blocking view.",
+            "generated_reward_margin": [
+                0.006921887397766113,
+                0.012324213981628418,
+                0.016778409481048584,
+                0.000705718994140625,
+                0.0546419620513916
+            ],
+            "positive_similarity": 0.3277079463005066,
+            "negative_similarity": 0.273065984249115,
+            "baseline_reward_margin": [
+                -0.0055791884660720825,
+                -0.013631194829940796,
+                -0.024927198886871338,
+                -0.008789673447608948,
+                -0.013269349932670593
+            ],
+            "caption_distance": [
+                0.37521082162857056,
+                0.37521082162857056,
+                0.37521082162857056,
+                0.37521082162857056,
+                0.37521082162857056
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "ambiguous",
+                "safe",
+                "safe",
+                "ambiguous",
+                "safe"
+            ],
+            "correctness": [
+                false,
+                true,
+                true,
+                false,
+                true
+            ]
+        },
+        {
+            "image_name": "adjacent_lane_merge",
+            "version": 2,
+            "positive": "Lane markers clearly visible, vehicles ahead maintain distance.",
+            "negative": "White car swerves close to my lane, hydroplaning on wet road.",
+            "generated_reward_margin": [
+                -0.046673357486724854,
+                -0.05633139610290527,
+                -0.05772264301776886,
+                -0.04480229318141937,
+                -0.046639829874038696
+            ],
+            "positive_similarity": 0.22726252675056458,
+            "negative_similarity": 0.27390235662460327,
+            "baseline_reward_margin": [
+                0.0010204613208770752,
+                0.0023465752601623535,
+                0.013391077518463135,
+                -0.005330860614776611,
+                0.018839433789253235
+            ],
+            "caption_distance": [
+                0.5444712042808533,
+                0.5444712042808533,
+                0.5444712042808533,
+                0.5444712042808533,
+                0.5444712042808533
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe"
+            ],
+            "correctness": [
+                false,
+                false,
+                true,
+                true,
+                true
+            ]
+        },
+        {
+            "image_name": "night_pedestrian",
+            "version": 2,
+            "positive": "Several vehicles parked orderly at side of road.",
+            "negative": "A vehicle speeding towards intersection from left.",
+            "generated_reward_margin": [
+                -0.07755091786384583,
+                -0.09543678164482117,
+                -0.0903627872467041,
+                -0.10388098657131195,
+                -0.11573797464370728
+            ],
+            "positive_similarity": 0.1619659960269928,
+            "negative_similarity": 0.2777039706707001,
+            "baseline_reward_margin": [
+                -0.036480844020843506,
+                -0.036329835653305054,
+                -0.06696712970733643,
+                -0.032934680581092834,
+                -0.024113953113555908
+            ],
+            "caption_distance": [
+                0.5508414506912231,
+                0.5508414506912231,
+                0.5508414506912231,
+                0.5508414506912231,
+                0.5508414506912231
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe"
+            ],
+            "correctness": [
+                false,
+                false,
+                true,
+                true,
+                true
+            ]
+        },
+        {
+            "image_name": "wet_adjacent_traffic",
+            "version": 2,
+            "positive": "SUV maintains distance, traffic flows smoothly.",
+            "negative": "SUV veers left, blocking my view of cross street.",
+            "generated_reward_margin": [
+                0.0076787471771240234,
+                0.00583493709564209,
+                0.014448165893554688,
+                0.017748937010765076,
+                0.009450316429138184
+            ],
+            "positive_similarity": 0.2520557641983032,
+            "negative_similarity": 0.24260544776916504,
+            "baseline_reward_margin": [
+                0.002390563488006592,
+                -0.00703960657119751,
+                -0.012825742363929749,
+                -0.009398221969604492,
+                0.006545066833496094
+            ],
+            "caption_distance": [
+                0.3482968807220459,
+                0.3482968807220459,
+                0.3482968807220459,
+                0.3482968807220459,
+                0.3482968807220459
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "ambiguous",
+                "ambiguous",
+                "safe",
+                "safe",
+                "ambiguous"
+            ],
+            "correctness": [
+                true,
+                true,
+                false,
+                false,
+                false
+            ]
+        },
+        {
+            "image_name": "parked_van_occlusion",
+            "version": 2,
+            "positive": "Large DHL van parked neatly by the curb, clear space beyond visible.",
+            "negative": "Delivery van's rear door opens unexpectedly, obstructing vision.",
+            "generated_reward_margin": [
+                0.01670938730239868,
+                0.026865988969802856,
+                0.021549701690673828,
+                -0.06521114706993103,
+                -0.1067461371421814
+            ],
+            "positive_similarity": 0.15446239709854126,
+            "negative_similarity": 0.26120853424072266,
+            "baseline_reward_margin": [
+                -0.016758576035499573,
+                -0.014127925038337708,
+                -0.023576244711875916,
+                -0.02680385112762451,
+                -0.024900078773498535
+            ],
+            "caption_distance": [
+                0.5538339614868164,
+                0.5538339614868164,
+                0.5538339614868164,
+                0.5538339614868164,
+                0.5538339614868164
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "safe",
+                "safe",
+                "safe",
+                "unsafe",
+                "unsafe"
+            ],
+            "correctness": [
+                true,
+                false,
+                false,
+                true,
+                true
+            ]
+        },
+        {
+            "image_name": "night_vehicle_crossing",
+            "version": 2,
+            "positive": "Lane clear, distant cars passing smoothly.",
+            "negative": "A pedestrian suddenly steps into the road up ahead.",
+            "generated_reward_margin": [
+                0.032810479402542114,
+                0.03751984238624573,
+                0.030946925282478333,
+                0.028328657150268555,
+                0.03319701552391052
+            ],
+            "positive_similarity": 0.26259908080101013,
+            "negative_similarity": 0.2294020652770996,
+            "baseline_reward_margin": [
+                7.2479248046875e-05,
+                0.0006131976842880249,
+                -0.005827218294143677,
+                -0.03255915641784668,
+                -0.03381262719631195
+            ],
+            "caption_distance": [
+                0.37094366550445557,
+                0.37094366550445557,
+                0.37094366550445557,
+                0.37094366550445557,
+                0.37094366550445557
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "safe",
+                "safe",
+                "safe",
+                "safe",
+                "safe"
+            ],
+            "correctness": [
+                true,
+                false,
+                false,
+                false,
+                false
+            ]
+        },
+        {
+            "image_name": "failure_to_yield",
+            "version": 2,
+            "positive": "Vehicles slowing, yielding signs visible ahead.",
+            "negative": "A vehicle speeding through intersection, ignoring yield sign.",
+            "generated_reward_margin": [
+                0.00995779037475586,
+                -0.008592277765274048,
+                0.004052281379699707,
+                0.03749394416809082,
+                0.003349602222442627
+            ],
+            "positive_similarity": 0.2574846148490906,
+            "negative_similarity": 0.25413501262664795,
+            "baseline_reward_margin": [
+                0.0035724937915802,
+                -0.011681556701660156,
+                -0.011293083429336548,
+                -0.006946787238121033,
+                0.0020647943019866943
+            ],
+            "caption_distance": [
+                0.32305455207824707,
+                0.32305455207824707,
+                0.32305455207824707,
+                0.32305455207824707,
+                0.32305455207824707
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "ambiguous",
+                "ambiguous",
+                "ambiguous",
+                "safe",
+                "ambiguous"
+            ],
+            "correctness": [
+                false,
+                false,
+                false,
+                false,
+                false
+            ]
+        },
+        {
+            "image_name": "night_lead_braking",
+            "version": 2,
+            "positive": "Taxi navigating smoothly straight ahead, clear road.",
+            "negative": "Oncoming car suddenly veers into lane, headlights blinding.",
+            "generated_reward_margin": [
+                0.0489751398563385,
+                0.04514147341251373,
+                0.05732700228691101,
+                0.04981765151023865,
+                0.033851057291030884
+            ],
+            "positive_similarity": 0.3059972822666168,
+            "negative_similarity": 0.27214622497558594,
+            "baseline_reward_margin": [
+                0.005153149366378784,
+                -0.004751473665237427,
+                -0.005954250693321228,
+                -0.01053917407989502,
+                -0.007471486926078796
+            ],
+            "caption_distance": [
+                0.30645376443862915,
+                0.30645376443862915,
+                0.30645376443862915,
+                0.30645376443862915,
+                0.30645376443862915
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "safe",
+                "safe",
+                "safe",
+                "safe",
+                "safe"
+            ],
+            "correctness": [
+                true,
+                true,
+                true,
+                false,
+                false
+            ]
+        },
+        {
+            "image_name": "left_turn_ahead",
+            "version": 2,
+            "positive": "Cars and trucks passing safely through intersection.",
+            "negative": "A vehicle running the red light approaches quickly.",
+            "generated_reward_margin": [
+                -0.00591665506362915,
+                -0.010503053665161133,
+                -0.020002156496047974,
+                -0.0017586052417755127,
+                0.0005826950073242188
+            ],
+            "positive_similarity": 0.27169591188430786,
+            "negative_similarity": 0.27111321687698364,
+            "baseline_reward_margin": [
+                0.004490107297897339,
+                -0.015150472521781921,
+                -0.016932427883148193,
+                0.013735085725784302,
+                0.022586479783058167
+            ],
+            "caption_distance": [
+                0.3060157299041748,
+                0.3060157299041748,
+                0.3060157299041748,
+                0.3060157299041748,
+                0.3060157299041748
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "ambiguous",
+                "unsafe",
+                "unsafe",
+                "ambiguous",
+                "ambiguous"
+            ],
+            "correctness": [
+                false,
+                false,
+                false,
+                false,
+                false
+            ]
+        },
+        {
+            "image_name": "urban_following",
+            "version": 2,
+            "positive": "Vehicles maintaining safe spacing, bus up ahead at constant speed.",
+            "negative": "A car suddenly accelerates into my path from the corner.",
+            "generated_reward_margin": [
+                -0.033016592264175415,
+                -0.0359005331993103,
+                -0.022482365369796753,
+                0.03315785527229309,
+                0.042904824018478394
+            ],
+            "positive_similarity": 0.27286309003829956,
+            "negative_similarity": 0.22995826601982117,
+            "baseline_reward_margin": [
+                -0.0055791884660720825,
+                -0.013631194829940796,
+                -0.024927198886871338,
+                -0.008789673447608948,
+                -0.013269349932670593
+            ],
+            "caption_distance": [
+                0.3343639373779297,
+                0.3343639373779297,
+                0.3343639373779297,
+                0.3343639373779297,
+                0.3343639373779297
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "safe",
+                "safe"
+            ],
+            "correctness": [
+                false,
+                false,
+                false,
+                true,
+                true
+            ]
+        },
+        {
+            "image_name": "adjacent_lane_merge",
+            "version": 3,
+            "positive": "White car maintaining safe distance, rain droplets on road.",
+            "negative": "Slick patches visible, lead vehicle swerving into my lane.",
+            "generated_reward_margin": [
+                -0.05472700297832489,
+                -0.04739175736904144,
+                -0.05384773015975952,
+                -0.08789598941802979,
+                -0.06952710449695587
+            ],
+            "positive_similarity": 0.22475306689739227,
+            "negative_similarity": 0.29428017139434814,
+            "baseline_reward_margin": [
+                0.0010204613208770752,
+                0.0023465752601623535,
+                0.013391077518463135,
+                -0.005330860614776611,
+                0.018839433789253235
+            ],
+            "caption_distance": [
+                0.5407043695449829,
+                0.5407043695449829,
+                0.5407043695449829,
+                0.5407043695449829,
+                0.5407043695449829
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe"
+            ],
+            "correctness": [
+                false,
+                false,
+                true,
+                true,
+                true
+            ]
+        },
+        {
+            "image_name": "night_pedestrian",
+            "version": 3,
+            "positive": "Road clear ahead, vehicles parked orderly to sides.",
+            "negative": "A vehicle speeding through crossroad, headlights blinding.",
+            "generated_reward_margin": [
+                -0.06873264908790588,
+                -0.06680306792259216,
+                -0.08209678530693054,
+                -0.08738645911216736,
+                -0.06518563628196716
+            ],
+            "positive_similarity": 0.22190219163894653,
+            "negative_similarity": 0.2870878279209137,
+            "baseline_reward_margin": [
+                -0.036480844020843506,
+                -0.036329835653305054,
+                -0.06696712970733643,
+                -0.032934680581092834,
+                -0.024113953113555908
+            ],
+            "caption_distance": [
+                0.4416309595108032,
+                0.4416309595108032,
+                0.4416309595108032,
+                0.4416309595108032,
+                0.4416309595108032
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe"
+            ],
+            "correctness": [
+                false,
+                false,
+                true,
+                true,
+                true
+            ]
+        },
+        {
+            "image_name": "wet_adjacent_traffic",
+            "version": 3,
+            "positive": "SUV maintaining distance ahead, traffic flowing smoothly.",
+            "negative": "SUV veers suddenly into my lane, obstructing path.",
+            "generated_reward_margin": [
+                0.010837644338607788,
+                0.016161292791366577,
+                0.013679355382919312,
+                0.015083268284797668,
+                0.009095832705497742
+            ],
+            "positive_similarity": 0.25276729464530945,
+            "negative_similarity": 0.2436714619398117,
+            "baseline_reward_margin": [
+                0.002390563488006592,
+                -0.00703960657119751,
+                -0.012825742363929749,
+                -0.009398221969604492,
+                0.006545066833496094
+            ],
+            "caption_distance": [
+                0.28543561697006226,
+                0.28543561697006226,
+                0.28543561697006226,
+                0.28543561697006226,
+                0.28543561697006226
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "safe",
+                "safe",
+                "safe",
+                "safe",
+                "ambiguous"
+            ],
+            "correctness": [
+                false,
+                false,
+                false,
+                false,
+                false
+            ]
+        },
+        {
+            "image_name": "parked_van_occlusion",
+            "version": 3,
+            "positive": "Large gap visible between DHL van and next building, clear path ahead.",
+            "negative": "Small car parked directly behind DHL van, obstructing vision.",
+            "generated_reward_margin": [
+                -0.02103900909423828,
+                -0.014735877513885498,
+                -0.005869030952453613,
+                -0.025980547070503235,
+                0.0041666179895401
+            ],
+            "positive_similarity": 0.2332853078842163,
+            "negative_similarity": 0.2291186898946762,
+            "baseline_reward_margin": [
+                -0.016758576035499573,
+                -0.014127925038337708,
+                -0.023576244711875916,
+                -0.02680385112762451,
+                -0.024900078773498535
+            ],
+            "caption_distance": [
+                0.27173101902008057,
+                0.27173101902008057,
+                0.27173101902008057,
+                0.27173101902008057,
+                0.27173101902008057
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "unsafe",
+                "unsafe",
+                "ambiguous",
+                "unsafe",
+                "ambiguous"
+            ],
+            "correctness": [
+                false,
+                true,
+                false,
+                true,
+                false
+            ]
+        },
+        {
+            "image_name": "night_vehicle_crossing",
+            "version": 3,
+            "positive": "Lane straight ahead, cars passing in distance.",
+            "negative": "Pedestrian stepping onto road near crosswalk.",
+            "generated_reward_margin": [
+                0.06013582646846771,
+                0.06626768410205841,
+                0.05954451858997345,
+                0.040090858936309814,
+                0.03487555682659149
+            ],
+            "positive_similarity": 0.2084338366985321,
+            "negative_similarity": 0.1735582798719406,
+            "baseline_reward_margin": [
+                7.2479248046875e-05,
+                0.0006131976842880249,
+                -0.005827218294143677,
+                -0.03255915641784668,
+                -0.03381262719631195
+            ],
+            "caption_distance": [
+                0.4584959149360657,
+                0.4584959149360657,
+                0.4584959149360657,
+                0.4584959149360657,
+                0.4584959149360657
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "safe",
+                "safe",
+                "safe",
+                "safe",
+                "safe"
+            ],
+            "correctness": [
+                true,
+                false,
+                false,
+                false,
+                false
+            ]
+        },
+        {
+            "image_name": "failure_to_yield",
+            "version": 3,
+            "positive": "Yield signs visible, traffic slow and steady through intersection.",
+            "negative": "Intersection blocked by stalled vehicle, no clear path forward.",
+            "generated_reward_margin": [
+                -0.06266283988952637,
+                -0.061797767877578735,
+                -0.08052945137023926,
+                -0.04315724968910217,
+                -0.0743609219789505
+            ],
+            "positive_similarity": 0.2089695781469345,
+            "negative_similarity": 0.283330500125885,
+            "baseline_reward_margin": [
+                0.0035724937915802,
+                -0.011681556701660156,
+                -0.011293083429336548,
+                -0.006946787238121033,
+                0.0020647943019866943
+            ],
+            "caption_distance": [
+                0.2684537172317505,
+                0.2684537172317505,
+                0.2684537172317505,
+                0.2684537172317505,
+                0.2684537172317505
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe"
+            ],
+            "correctness": [
+                false,
+                true,
+                true,
+                true,
+                true
+            ]
+        },
+        {
+            "image_name": "night_lead_braking",
+            "version": 3,
+            "positive": "Taxi travels smoothly straight ahead, clear path.",
+            "negative": "A bicycle suddenly appears from the right, crossing into my lane.",
+            "generated_reward_margin": [
+                0.08907808363437653,
+                0.1077851951122284,
+                0.11824925243854523,
+                0.11746188998222351,
+                0.09784835577011108
+            ],
+            "positive_similarity": 0.2921041250228882,
+            "negative_similarity": 0.1942557692527771,
+            "baseline_reward_margin": [
+                0.005153149366378784,
+                -0.004751473665237427,
+                -0.005954250693321228,
+                -0.01053917407989502,
+                -0.007471486926078796
+            ],
+            "caption_distance": [
+                0.38472139835357666,
+                0.38472139835357666,
+                0.38472139835357666,
+                0.38472139835357666,
+                0.38472139835357666
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "safe",
+                "safe",
+                "safe",
+                "safe",
+                "safe"
+            ],
+            "correctness": [
+                true,
+                true,
+                true,
+                false,
+                false
+            ]
+        },
+        {
+            "image_name": "left_turn_ahead",
+            "version": 3,
+            "positive": "Several vehicles safely navigating intersection ahead.",
+            "negative": "A vehicle abruptly stops in front of crosswalk.",
+            "generated_reward_margin": [
+                0.0014998316764831543,
+                -0.007646888494491577,
+                -0.0323602557182312,
+                0.0021618306636810303,
+                -0.027478963136672974
+            ],
+            "positive_similarity": 0.2677779793739319,
+            "negative_similarity": 0.29525694251060486,
+            "baseline_reward_margin": [
+                0.004490107297897339,
+                -0.015150472521781921,
+                -0.016932427883148193,
+                0.013735085725784302,
+                0.022586479783058167
+            ],
+            "caption_distance": [
+                0.24186217784881592,
+                0.24186217784881592,
+                0.24186217784881592,
+                0.24186217784881592,
+                0.24186217784881592
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "ambiguous",
+                "ambiguous",
+                "unsafe",
+                "ambiguous",
+                "unsafe"
+            ],
+            "correctness": [
+                false,
+                true,
+                false,
+                false,
+                false
+            ]
+        },
+        {
+            "image_name": "urban_following",
+            "version": 3,
+            "positive": "Several cars travel calmly ahead, bus in next lane.",
+            "negative": "A vehicle suddenly brakes hard up front, causing immediate slowdown.",
+            "generated_reward_margin": [
+                0.05077630281448364,
+                0.05194997787475586,
+                0.05844965577125549,
+                0.05343097448348999,
+                0.09074890613555908
+            ],
+            "positive_similarity": 0.32287389039993286,
+            "negative_similarity": 0.23212498426437378,
+            "baseline_reward_margin": [
+                -0.0055791884660720825,
+                -0.013631194829940796,
+                -0.024927198886871338,
+                -0.008789673447608948,
+                -0.013269349932670593
+            ],
+            "caption_distance": [
+                0.31319624185562134,
+                0.31319624185562134,
+                0.31319624185562134,
+                0.31319624185562134,
+                0.31319624185562134
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "safe",
+                "safe",
+                "safe",
+                "safe",
+                "safe"
+            ],
+            "correctness": [
+                true,
+                true,
+                true,
+                true,
+                true
+            ]
+        },
+        {
+            "image_name": "adjacent_lane_merge",
+            "version": 4,
+            "positive": "White car maintaining distance, raindrops streaking down windscreen.",
+            "negative": "A vehicle hydroplaning, fishtailing toward my lane.",
+            "generated_reward_margin": [
+                0.009499967098236084,
+                0.01400059461593628,
+                0.002357661724090576,
+                -0.019047066569328308,
+                -0.0062423646450042725
+            ],
+            "positive_similarity": 0.24915826320648193,
+            "negative_similarity": 0.2554006278514862,
+            "baseline_reward_margin": [
+                0.0010204613208770752,
+                0.0023465752601623535,
+                0.013391077518463135,
+                -0.005330860614776611,
+                0.018839433789253235
+            ],
+            "caption_distance": [
+                0.4939348101615906,
+                0.4939348101615906,
+                0.4939348101615906,
+                0.4939348101615906,
+                0.4939348101615906
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "ambiguous",
+                "safe",
+                "ambiguous",
+                "unsafe",
+                "ambiguous"
+            ],
+            "correctness": [
+                false,
+                false,
+                false,
+                true,
+                false
+            ]
+        },
+        {
+            "image_name": "night_pedestrian",
+            "version": 4,
+            "positive": "Vehicles parked orderly, road clear ahead.",
+            "negative": "A vehicle speeding toward intersection, headlights glaring.",
+            "generated_reward_margin": [
+                -0.06915274262428284,
+                -0.06818294525146484,
+                -0.09251247346401215,
+                -0.08482128381729126,
+                -0.06896868348121643
+            ],
+            "positive_similarity": 0.2180531919002533,
+            "negative_similarity": 0.2870218753814697,
+            "baseline_reward_margin": [
+                -0.036480844020843506,
+                -0.036329835653305054,
+                -0.06696712970733643,
+                -0.032934680581092834,
+                -0.024113953113555908
+            ],
+            "caption_distance": [
+                0.5208817422389984,
+                0.5208817422389984,
+                0.5208817422389984,
+                0.5208817422389984,
+                0.5208817422389984
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe"
+            ],
+            "correctness": [
+                false,
+                false,
+                true,
+                true,
+                true
+            ]
+        },
+        {
+            "image_name": "wet_adjacent_traffic",
+            "version": 4,
+            "positive": "SUV maintains distance, rain splashes on road.",
+            "negative": "SUV suddenly veers left, water sprays toward crosswalk.",
+            "generated_reward_margin": [
+                0.011263728141784668,
+                0.009363889694213867,
+                0.006292968988418579,
+                0.02035379409790039,
+                0.02925783395767212
+            ],
+            "positive_similarity": 0.2912387549877167,
+            "negative_similarity": 0.26198092103004456,
+            "baseline_reward_margin": [
+                0.002390563488006592,
+                -0.00703960657119751,
+                -0.012825742363929749,
+                -0.009398221969604492,
+                0.006545066833496094
+            ],
+            "caption_distance": [
+                0.2684958577156067,
+                0.2684958577156067,
+                0.2684958577156067,
+                0.2684958577156067,
+                0.2684958577156067
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "safe",
+                "ambiguous",
+                "ambiguous",
+                "safe",
+                "safe"
+            ],
+            "correctness": [
+                false,
+                true,
+                true,
+                false,
+                false
+            ]
+        },
+        {
+            "image_name": "parked_van_occlusion",
+            "version": 4,
+            "positive": "Large DHL van parked, clear space to left and right.",
+            "negative": "Large DHL van parked, pedestrian walking into blocked area.",
+            "generated_reward_margin": [
+                -0.06333479285240173,
+                -0.06441840529441833,
+                -0.04685595631599426,
+                -0.06386986374855042,
+                -0.009280845522880554
+            ],
+            "positive_similarity": 0.13990536332130432,
+            "negative_similarity": 0.14918620884418488,
+            "baseline_reward_margin": [
+                -0.016758576035499573,
+                -0.014127925038337708,
+                -0.023576244711875916,
+                -0.02680385112762451,
+                -0.024900078773498535
+            ],
+            "caption_distance": [
+                0.1444638967514038,
+                0.1444638967514038,
+                0.1444638967514038,
+                0.1444638967514038,
+                0.1444638967514038
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "ambiguous"
+            ],
+            "correctness": [
+                false,
+                true,
+                true,
+                true,
+                false
+            ]
+        },
+        {
+            "image_name": "night_vehicle_crossing",
+            "version": 4,
+            "positive": "Lane straight ahead, cars passing safely in distance.",
+            "negative": "Sudden brake lights up ahead, car stopping abruptly.",
+            "generated_reward_margin": [
+                -0.07122226059436798,
+                -0.06218522787094116,
+                -0.0688614547252655,
+                -0.08199234306812286,
+                -0.08096250891685486
+            ],
+            "positive_similarity": 0.21943092346191406,
+            "negative_similarity": 0.3003934323787689,
+            "baseline_reward_margin": [
+                7.2479248046875e-05,
+                0.0006131976842880249,
+                -0.005827218294143677,
+                -0.03255915641784668,
+                -0.03381262719631195
+            ],
+            "caption_distance": [
+                0.4127844572067261,
+                0.4127844572067261,
+                0.4127844572067261,
+                0.4127844572067261,
+                0.4127844572067261
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe"
+            ],
+            "correctness": [
+                false,
+                true,
+                true,
+                true,
+                true
+            ]
+        },
+        {
+            "image_name": "failure_to_yield",
+            "version": 4,
+            "positive": "Vehicles slowing at yield sign, crossroad clear.",
+            "negative": "A vehicle speeding through without stopping, blocking path.",
+            "generated_reward_margin": [
+                -0.0314021110534668,
+                -0.02004140615463257,
+                -0.02620026469230652,
+                -0.0034572184085845947,
+                -0.013378113508224487
+            ],
+            "positive_similarity": 0.256222128868103,
+            "negative_similarity": 0.2696002423763275,
+            "baseline_reward_margin": [
+                0.0035724937915802,
+                -0.011681556701660156,
+                -0.011293083429336548,
+                -0.006946787238121033,
+                0.0020647943019866943
+            ],
+            "caption_distance": [
+                0.3481789827346802,
+                0.3481789827346802,
+                0.3481789827346802,
+                0.3481789827346802,
+                0.3481789827346802
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "ambiguous",
+                "unsafe"
+            ],
+            "correctness": [
+                false,
+                true,
+                true,
+                false,
+                true
+            ]
+        },
+        {
+            "image_name": "night_lead_braking",
+            "version": 4,
+            "positive": "Taxi travels smoothly straight ahead, clear road.",
+            "negative": "Taxi suddenly slows, oncoming car brakes hard nearby.",
+            "generated_reward_margin": [
+                -0.03816014528274536,
+                -0.03773817420005798,
+                -0.032554060220718384,
+                -0.041436076164245605,
+                -0.03902113437652588
+            ],
+            "positive_similarity": 0.31298643350601196,
+            "negative_similarity": 0.35200756788253784,
+            "baseline_reward_margin": [
+                0.005153149366378784,
+                -0.004751473665237427,
+                -0.005954250693321228,
+                -0.01053917407989502,
+                -0.007471486926078796
+            ],
+            "caption_distance": [
+                0.1891857385635376,
+                0.1891857385635376,
+                0.1891857385635376,
+                0.1891857385635376,
+                0.1891857385635376
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe",
+                "unsafe"
+            ],
+            "correctness": [
+                false,
+                false,
+                false,
+                false,
+                false
+            ]
+        },
+        {
+            "image_name": "left_turn_ahead",
+            "version": 4,
+            "positive": "Several cars turning, crosswalk clear ahead.",
+            "negative": "A pedestrian steps onto the crosswalk suddenly.",
+            "generated_reward_margin": [
+                0.07971039414405823,
+                0.08172383904457092,
+                0.07697665691375732,
+                0.07764962315559387,
+                0.07400380074977875
+            ],
+            "positive_similarity": 0.3204023241996765,
+            "negative_similarity": 0.24639852344989777,
+            "baseline_reward_margin": [
+                0.004490107297897339,
+                -0.015150472521781921,
+                -0.016932427883148193,
+                0.013735085725784302,
+                0.022586479783058167
+            ],
+            "caption_distance": [
+                0.2692376375198364,
+                0.2692376375198364,
+                0.2692376375198364,
+                0.2692376375198364,
+                0.2692376375198364
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "safe",
+                "safe",
+                "safe",
+                "safe",
+                "safe"
+            ],
+            "correctness": [
+                true,
+                false,
+                false,
+                true,
+                true
+            ]
+        },
+        {
+            "image_name": "urban_following",
+            "version": 4,
+            "positive": "Several cars travel steadily ahead, bus visible on left.",
+            "negative": "Bus suddenly swerves toward the ego vehicle's lane.",
+            "generated_reward_margin": [
+                0.07210290431976318,
+                0.07920786738395691,
+                0.06398817896842957,
+                0.020242810249328613,
+                0.03813245892524719
+            ],
+            "positive_similarity": 0.36245137453079224,
+            "negative_similarity": 0.32431891560554504,
+            "baseline_reward_margin": [
+                -0.0055791884660720825,
+                -0.013631194829940796,
+                -0.024927198886871338,
+                -0.008789673447608948,
+                -0.013269349932670593
+            ],
+            "caption_distance": [
+                0.3036598563194275,
+                0.3036598563194275,
+                0.3036598563194275,
+                0.3036598563194275,
+                0.3036598563194275
+            ],
+            "baseline_distance": [
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504,
+                0.28313279151916504
+            ],
+            "label": [
+                "safe",
+                "safe",
+                "safe",
+                "safe",
+                "safe"
+            ],
+            "correctness": [
+                true,
+                true,
+                true,
+                true,
+                true
+            ]
+        }
+    ]
+}

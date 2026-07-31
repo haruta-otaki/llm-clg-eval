@@ -1,429 +1,409 @@
 """
-reward_margin_figures.py
+reward_analysis.py
 
-Figures for scene-conditioned generated caption-pair reward analysis,
-matched to the real per-row schema your pipeline emits:
+Connects to the CLG-pair evaluation pipeline's real output and produces:
+  1. reward_margin_by_scenario.png   - reward margin per scenario, VLM-RL baseline
+                                       vs. CLIP-generated, edge colored by
+                                       majority-vote correctness
+  2. separation_plot.png            - caption text distance vs. mean reward
+                                       margin, 18 points (one baseline +
+                                       one generated average per scenario)
+  3. stability_by_scenario.png      - mean reward margin per scenario across
+                                       the 5 paraphrase runs, with the
+                                       +-AMBIGUITY_THRESHOLD zone shaded and
+                                       every bar's value labeled
+  4. executive_summary.csv          - the per-scenario stats table (mean, SD,
+                                       accuracy %, caption-distance stats,
+                                       within-scenario r)
 
-    image_name              : str   - which image/scenario this row belongs to
-    version                 : int   - paraphrase run index (1..5)
-    positive                : str   - generated positive caption text
-    negative                : str   - generated negative caption text
-    generated_reward_margin : float - cos(I,p) - cos(I,n) for the generated pair
-    positive_similarity     : float - cos(I, positive)
-    negative_similarity     : float - cos(I, negative)
-    baseline_reward_margin  : float - reward margin of the generic baseline pair
-    caption_distance        : float - 1 - cos(p, n) for the generated pair
-    baseline_distance       : float - 1 - cos(p, n) for the baseline pair
-    label                   : ...   - ground-truth label used to grade the row
-    correctness             : 0/1   - whether generated_reward_margin's sign
-                                       matched what `label` implies it should be
+INPUTS
+------
+output.json      Required. Written by test.py's evaluate_pairs(). Must be the
+                  list-based "results" schema (one row per scenario+version),
+                  not the older dict-keyed schema that only kept the last
+                  paraphrase run.
+scenarios.json    Required, for ground truth only. output.json does not
+                  currently save per-frame ground truth, so this script
+                  reconstructs it from scenarios.json, matching by frame
+                  index within each scenario. If a future version of
+                  output.json DOES include a "ground_truth" field per row,
+                  this script will use that instead and skip scenarios.json.
+clg_pairs_N.json  NOT used. output.json already contains "positive",
+                  "negative", "caption_distance", "generated_reward_margin",
+                  and "correctness" per row - everything these 3 charts and
+                  the table need. The clg_pairs files would only add value if
+                  you wanted to inspect captions from a run that failed
+                  before reaching evaluate_pairs(); that's outside this
+                  script's scope.
 
-Only the SYNTHETIC EXAMPLE DATA block needs to be replaced with a real
-DataFrame carrying these columns - everything downstream reads from them
-directly rather than recomputing them, since your pipeline already did that
-work.
-
-Five figures:
-  1. Generated vs. baseline reward margin, by image
-  2. Positive vs. negative similarity dumbbell, by image
-  3. Caption distance vs. reward margin (collapse check), generated + baseline
-  4. Stability of generated margin across paraphrase runs, colored by correctness
-  5. Correctness grid (image x version) + per-image accuracy - answers
-     "did the sign actually come out right", not just "was it positive"
+Run:
+    python3 reward_analysis.py
+Output files are written next to output.json, in OUTPUT_PATH.
 """
+
+import json
+from pathlib import Path
+from collections import defaultdict
 
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
-from matplotlib.colors import ListedColormap
-
-rng = np.random.default_rng(7)
 
 # ---------------------------------------------------------------
-# Global look-and-feel
+# Paths - match test.py's convention. Edit if your layout differs.
 # ---------------------------------------------------------------
-plt.rcParams.update({
-    "figure.facecolor": "white",
-    "axes.facecolor": "white",
-    "axes.edgecolor": "#444444",
-    "axes.labelsize": 11,
-    "axes.titlesize": 13,
-    "axes.titleweight": "bold",
-    "xtick.labelsize": 10,
-    "ytick.labelsize": 10,
-    "legend.fontsize": 9,
-    "font.family": "sans-serif",
-})
+OUTPUT_PATH = Path("/Users/harutaotaki/Desktop/llm-clg-eval/outputs/")
+DATA_PATH = Path("/Users/harutaotaki/Desktop/llm-clg-eval/data/")
 
-# Colorblind-safe qualitative palette (Okabe-Ito), cycled if >8 images
-OKABE_ITO = ["#E69F00", "#0072B2", "#009E73", "#D55E00",
-             "#CC79A7", "#56B4E9", "#F0E442", "#000000"]
-CORRECT_COLOR = "#2a9d8f"    # teal
-INCORRECT_COLOR = "#e76f51"  # coral
+OUTPUT_JSON = OUTPUT_PATH / "output.json"
+SCENARIOS_JSON = DATA_PATH / "scenarios.json"
+
+# Must match the AMBIGUITY_THRESHOLD used when output.json was generated in
+# test.py. Only used here to re-derive baseline labels/correctness, since
+# test.py does not currently save those (see codebase audit, issue #10).
+AMBIGUITY_THRESHOLD = 0.01
+
+# Colors - kept consistent with the inline charts reviewed earlier in this
+# project's thread, so figures here match what's already been discussed.
+COLOR_BASELINE = "#2a78d6"     # blue
+COLOR_GENERATED = "#4a3aa7"    # violet
+COLOR_CORRECT = "#0ca30c"      # green edge
+COLOR_INCORRECT = "#d03b3b"    # red edge
+COLOR_POSITIVE_BAR = "#2a78d6"  # leans safe
+COLOR_NEGATIVE_BAR = "#e34948"  # leans unsafe
+COLOR_AMBIG_BAND = "#fac775"    # amber, matches --bg-warning family
 
 
-def _style_axes(ax, grid_axis="y"):
-    """Shared cosmetic pass: light grid behind the data, no top/right spines."""
+def label_from_margin(margin: float, threshold: float = AMBIGUITY_THRESHOLD) -> str:
+    if margin > threshold:
+        return "safe"
+    if margin < -threshold:
+        return "unsafe"
+    return "ambiguous"
+
+
+# ---------------------------------------------------------------
+# Loading
+# ---------------------------------------------------------------
+def load_results(output_json_path: Path) -> list[dict]:
+    with output_json_path.open("r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    results = data["results"]
+    if isinstance(results, dict):
+        raise ValueError(
+            "output.json's \"results\" is a dict, not a list. This is the "
+            "pre-fix schema that only keeps the last paraphrase version - "
+            "rerun evaluate_pairs() with the patched test.py before using "
+            "this script."
+        )
+    return results
+
+
+def load_ground_truth(scenarios_json_path: Path) -> dict[str, list[str]]:
+    with scenarios_json_path.open("r", encoding="utf-8") as f:
+        scenarios = json.load(f)
+
+    ground_truth = {}
+    for scenario in scenarios:
+        name = scenario["scenario_id"]
+        ground_truth[name] = [frame["ground_truth"] for frame in scenario["frames"]]
+    return ground_truth
+
+
+def resolve_ground_truth(row: dict, ground_truth_lookup: dict[str, list[str]]) -> list[str]:
+    """Prefer ground_truth saved directly on the row; fall back to scenarios.json."""
+    if "ground_truth" in row:
+        return row["ground_truth"]
+    return ground_truth_lookup[row["image_name"]]
+
+
+# ---------------------------------------------------------------
+# Aggregation
+# ---------------------------------------------------------------
+def aggregate(results: list[dict], ground_truth_lookup: dict[str, list[str]]):
+    """
+    Returns:
+      gen_by_scenario: dict[scenario] -> {
+          margins: all generated_reward_margin values across every version+frame,
+          correct, total: pooled correctness counts,
+          cap_dist_per_version: one caption_distance per version,
+          mean_margin_per_version: one mean(generated_reward_margin) per version,
+      }
+      base_by_scenario: dict[scenario] -> {
+          margins: the 5 (version-invariant) baseline_reward_margin values,
+          correct, total: correctness counts against ground truth,
+      }
+    """
+    gen_by_scenario = defaultdict(
+        lambda: {"margins": [], "correct": 0, "total": 0,
+                 "cap_dist_per_version": [], "mean_margin_per_version": []}
+    )
+    base_by_scenario = {}
+
+    scenario_order = []
+
+    for row in results:
+        name = row["image_name"]
+        if name not in scenario_order:
+            scenario_order.append(name)
+
+        d = gen_by_scenario[name]
+        d["margins"].extend(row["generated_reward_margin"])
+        d["correct"] += sum(row["correctness"])
+        d["total"] += len(row["correctness"])
+        d["cap_dist_per_version"].append(row["caption_distance"][0])
+        d["mean_margin_per_version"].append(float(np.mean(row["generated_reward_margin"])))
+
+        # Baseline margins are version-invariant (same fixed pair, same frames),
+        # so only compute this once per scenario.
+        if name not in base_by_scenario:
+            gts = resolve_ground_truth(row, ground_truth_lookup)
+            baseline_margins = row["baseline_reward_margin"]
+            correct = sum(
+                1 for bm, gt in zip(baseline_margins, gts)
+                if label_from_margin(bm) == gt
+            )
+            base_by_scenario[name] = {
+                "margins": baseline_margins,
+                "correct": correct,
+                "total": len(baseline_margins),
+            }
+
+    return gen_by_scenario, base_by_scenario, scenario_order
+
+
+# ---------------------------------------------------------------
+# Executive summary table
+# ---------------------------------------------------------------
+def build_executive_table(gen_by_scenario, base_by_scenario, scenario_order) -> pd.DataFrame:
+    rows = []
+    for name in scenario_order:
+        g = gen_by_scenario[name]
+        b = base_by_scenario[name]
+
+        gen_margins = np.array(g["margins"])
+        base_margins = np.array(b["margins"])
+        cap_dist = np.array(g["cap_dist_per_version"])
+        mean_margin_per_v = np.array(g["mean_margin_per_version"])
+
+        gen_acc = 100 * g["correct"] / g["total"]
+        base_acc = 100 * b["correct"] / b["total"]
+
+        if cap_dist.std() > 0 and mean_margin_per_v.std() > 0:
+            within_r = float(np.corrcoef(cap_dist, mean_margin_per_v)[0, 1])
+        else:
+            within_r = float("nan")
+
+        rows.append({
+            "scenario": name,
+            "gen_mean": gen_margins.mean(),
+            "gen_std": gen_margins.std(ddof=1),
+            "gen_acc_pct": gen_acc,
+            "base_mean": base_margins.mean(),
+            "base_std": base_margins.std(ddof=1),
+            "base_acc_pct": base_acc,
+            "acc_delta_pp": gen_acc - base_acc,
+            "capdist_mean": cap_dist.mean(),
+            "capdist_std": cap_dist.std(ddof=1),
+            "within_scenario_r": within_r,
+        })
+
+    df = pd.DataFrame(rows).set_index("scenario")
+
+    # Pooled overall row
+    all_gen = np.concatenate([np.array(gen_by_scenario[n]["margins"]) for n in scenario_order])
+    all_base = np.concatenate([np.array(base_by_scenario[n]["margins"]) for n in scenario_order])
+    total_gen_correct = sum(gen_by_scenario[n]["correct"] for n in scenario_order)
+    total_gen_n = sum(gen_by_scenario[n]["total"] for n in scenario_order)
+    total_base_correct = sum(base_by_scenario[n]["correct"] for n in scenario_order)
+    total_base_n = sum(base_by_scenario[n]["total"] for n in scenario_order)
+
+    all_cap_dist = np.concatenate(
+        [np.array(gen_by_scenario[n]["cap_dist_per_version"]) for n in scenario_order]
+    )
+    all_mean_margin_per_v = np.concatenate(
+        [np.array(gen_by_scenario[n]["mean_margin_per_version"]) for n in scenario_order]
+    )
+    pooled_r = float(np.corrcoef(all_cap_dist, all_mean_margin_per_v)[0, 1])
+
+    df.loc["OVERALL (pooled)"] = {
+        "gen_mean": all_gen.mean(),
+        "gen_std": all_gen.std(ddof=1),
+        "gen_acc_pct": 100 * total_gen_correct / total_gen_n,
+        "base_mean": all_base.mean(),
+        "base_std": all_base.std(ddof=1),
+        "base_acc_pct": 100 * total_base_correct / total_base_n,
+        "acc_delta_pp": 100 * total_gen_correct / total_gen_n - 100 * total_base_correct / total_base_n,
+        "capdist_mean": float("nan"),
+        "capdist_std": float("nan"),
+        "within_scenario_r": pooled_r,
+    }
+
+    return df.round(4)
+
+
+# ---------------------------------------------------------------
+# Chart 1: reward margin by scenario, baseline vs generated
+# ---------------------------------------------------------------
+def plot_reward_by_scenario(gen_by_scenario, base_by_scenario, scenario_order, save_path: Path):
+    fig, ax = plt.subplots(figsize=(11, 6), constrained_layout=True)
+    x = np.arange(len(scenario_order))
+
+    for xi, name in zip(x, scenario_order):
+        b = base_by_scenario[name]
+        base_mean = np.mean(b["margins"])
+        base_edge = COLOR_CORRECT if b["correct"] / b["total"] >= 0.5 else COLOR_INCORRECT
+        ax.scatter(xi - 0.15, base_mean, s=110, color=COLOR_BASELINE,
+                   edgecolor=base_edge, linewidth=2, zorder=3)
+
+        g = gen_by_scenario[name]
+        gen_mean = np.mean(g["margins"])
+        gen_edge = COLOR_CORRECT if g["correct"] / g["total"] >= 0.5 else COLOR_INCORRECT
+        ax.scatter(xi + 0.15, gen_mean, s=110, color=COLOR_GENERATED,
+                   edgecolor=gen_edge, linewidth=2, zorder=3)
+
+    ax.axhline(0, color="#888888", linestyle="--", linewidth=1, zorder=1)
+    ax.set_xticks(x)
+    ax.set_xticklabels([n.replace("_", " ") for n in scenario_order], rotation=30, ha="right")
+    ax.set_ylabel("Mean reward margin")
+    ax.set_title("Reward margin by scenario: VLM-RL baseline vs. CLIP-generated")
     ax.set_axisbelow(True)
-    ax.grid(axis=grid_axis, color="#e6e6e6", linewidth=0.8, zorder=0)
+    ax.grid(axis="y", color="#e6e6e6", linewidth=0.8)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
 
-
-def _short_label(name, max_len=18):
-    """Trim long image filenames/paths for tick labels."""
-    name = name.rsplit("/", 1)[-1].rsplit(".", 1)[0]
-    return name if len(name) <= max_len else name[: max_len - 1] + "…"
-
-
-# ---------------------------------------------------------------
-# 0. SYNTHETIC EXAMPLE DATA  (swap this block for your real DataFrame)
-# ---------------------------------------------------------------
-image_names = ["rainy_driving_01", "night_highway_02", "foggy_intersection_03",
-               "sunny_parking_04", "snow_offroad_05"]
-n_versions = 5
-
-rows = []
-for i_idx, image_name in enumerate(image_names):
-    base_pos = 0.55 + 0.05 * i_idx
-    base_neg = 0.35 - 0.02 * i_idx
-    baseline_pos = 0.42
-    baseline_neg = 0.32 + 0.01 * i_idx
-
-    for version in range(1, n_versions + 1):
-        pos_sim = float(np.clip(rng.normal(base_pos, 0.04), 0, 1))
-        neg_sim = float(np.clip(rng.normal(base_neg, 0.06), 0, 1))
-        generated_reward_margin = pos_sim - neg_sim
-
-        baseline_reward_margin = baseline_pos - baseline_neg
-
-        caption_distance = float(np.clip(rng.normal(0.5 - 0.05 * i_idx, 0.10), 0, 1))
-        baseline_distance = float(np.clip(rng.normal(0.30, 0.05), 0, 1))
-
-        label = 1  # ground truth: positive caption should be favored
-        # occasionally force a wrong-sign example so fig 4/5 have something to show
-        if rng.random() < 0.12:
-            generated_reward_margin = -abs(generated_reward_margin)
-        correctness = int((generated_reward_margin > 0) == bool(label))
-
-        rows.append(dict(
-            image_name=image_name, version=version,
-            positive=f"[caption v{version} describing {image_name}, positively]",
-            negative=f"[caption v{version} describing {image_name}, negatively]",
-            generated_reward_margin=generated_reward_margin,
-            positive_similarity=pos_sim, negative_similarity=neg_sim,
-            baseline_reward_margin=baseline_reward_margin,
-            caption_distance=caption_distance, baseline_distance=baseline_distance,
-            label=label, correctness=correctness,
-        ))
-
-df = pd.DataFrame(rows)
-
-GROUP = "image_name"
-
-# Canonical ordering + color map, reused across figures 1-4
-order = (df.groupby(GROUP)["generated_reward_margin"].mean()
-           .sort_values(ascending=False).index.tolist())
-palette = [OKABE_ITO[i % len(OKABE_ITO)] for i in range(len(order))]
-color_of = dict(zip(order, palette))
-
-
-# ---------------------------------------------------------------
-# 1. GENERATED vs BASELINE REWARD MARGIN  (dot plot + error bars)
-# ---------------------------------------------------------------
-def fig_generated_vs_baseline(df, order, color_of, savepath=None):
-    fig, ax = plt.subplots(figsize=(9, 5.5), constrained_layout=True)
-    x = np.arange(len(order))
-
-    ymax = max(df["generated_reward_margin"].max(), df["baseline_reward_margin"].max()) + 0.08
-    ymin = min(df["generated_reward_margin"].min(), df["baseline_reward_margin"].min()) - 0.05
-    ax.axhspan(0, ymax, color="#2a9d8f", alpha=0.05, zorder=0)
-    ax.axhspan(ymin, 0, color="#e76f51", alpha=0.05, zorder=0)
-    ax.axhline(0, color="#888888", linewidth=1, linestyle="--", zorder=1)
-
-    for xi, image_name in zip(x, order):
-        sub = df[df[GROUP] == image_name]
-        vals = sub["generated_reward_margin"].values
-        mean, std = vals.mean(), vals.std(ddof=1)
-        baseline = sub["baseline_reward_margin"].mean()
-
-        jitter = rng.uniform(-0.09, 0.09, size=len(vals))
-        ax.scatter(np.full(len(vals), xi) + jitter, vals,
-                  color=color_of[image_name], alpha=0.35, s=32, zorder=2)
-
-        ax.errorbar(xi, mean, yerr=std, fmt="o", markersize=12,
-                   color=color_of[image_name], ecolor="#333333",
-                   elinewidth=1.4, capsize=5, zorder=3, markeredgecolor="white",
-                   markeredgewidth=0.8)
-
-        ax.scatter(xi, baseline, marker="D", s=80, facecolor="white",
-                  edgecolor="#333333", linewidth=1.4, zorder=4)
-
-        delta = mean - baseline
-        ax.annotate(f"ΔR = {delta:+.2f}", (xi, max(mean, baseline) + 0.03),
-                   ha="center", fontsize=8.5, color="#333333")
-
-    ax.set_ylim(ymin, ymax)
-    ax.set_xticks(x)
-    ax.set_xticklabels([_short_label(n) for n in order], rotation=20, ha="right")
-    ax.set_ylabel("Reward margin  (cos(I,p) − cos(I,n))")
-    ax.set_title("Generated vs. baseline reward margin, by image")
-    _style_axes(ax)
-
+    from matplotlib.lines import Line2D
     handles = [
-        Line2D([0], [0], marker="o", color="w", markerfacecolor="gray",
-              markeredgecolor="white", markersize=10,
-              label="Generated: mean ± SD (faint dots = 5 paraphrase runs)"),
-        Line2D([0], [0], marker="D", color="w", markerfacecolor="white",
-              markeredgecolor="#333333", markersize=8, label="Generic baseline"),
+        Line2D([0], [0], marker="o", color="w", markerfacecolor=COLOR_BASELINE, markersize=10, label="VLM-RL baseline"),
+        Line2D([0], [0], marker="o", color="w", markerfacecolor=COLOR_GENERATED, markersize=10, label="CLIP-generated (mean)"),
+        Line2D([0], [0], marker="o", color="w", markerfacecolor="white", markeredgecolor=COLOR_CORRECT, markeredgewidth=2, markersize=10, label="Majority correct"),
+        Line2D([0], [0], marker="o", color="w", markerfacecolor="white", markeredgecolor=COLOR_INCORRECT, markeredgewidth=2, markersize=10, label="Majority incorrect"),
     ]
-    ax.legend(handles=handles, loc="upper right", frameon=False)
-    if savepath:
-        fig.savefig(savepath, dpi=150)
-    return fig, ax
+    ax.legend(handles=handles, loc="best", frameon=False, fontsize=9)
+
+    fig.savefig(save_path, dpi=150)
+    plt.close(fig)
 
 
 # ---------------------------------------------------------------
-# 2. POSITIVE vs NEGATIVE SIMILARITY  (dumbbell chart)
+# Chart 2: separation plot, 18 scenario-level averages
 # ---------------------------------------------------------------
-def fig_similarity_dumbbell(df, order, color_of, savepath=None):
-    agg = df.groupby(GROUP)[["positive_similarity", "negative_similarity"]].mean().loc[order]
-    fig, ax = plt.subplots(figsize=(8, 0.75 * len(order) + 1.5), constrained_layout=True)
-    y = np.arange(len(order))
+def plot_separation_18points(gen_by_scenario, base_by_scenario, scenario_order, save_path: Path):
+    fig, ax = plt.subplots(figsize=(8, 6), constrained_layout=True)
 
-    for yi, image_name in zip(y, order):
-        sub = df[df[GROUP] == image_name]
+    for name in scenario_order:
+        b = base_by_scenario[name]
+        base_mean = np.mean(b["margins"])
+        base_edge = COLOR_CORRECT if b["correct"] / b["total"] >= 0.5 else COLOR_INCORRECT
+        # baseline_distance isn't tracked per scenario in this aggregation by
+        # default; recover it the same way caption_distance is recovered for
+        # generated, from the first row's stored baseline_distance if present.
+        ax.scatter(BASELINE_DISTANCE_LOOKUP.get(name, 0.283), base_mean, s=110,
+                   color=COLOR_BASELINE, edgecolor=base_edge, linewidth=2, zorder=3)
 
-        # faint underlying per-run points for context
-        run_jitter = rng.uniform(-0.12, 0.12, size=len(sub))
-        ax.scatter(sub["negative_similarity"], yi + run_jitter, color="#d62728",
-                  alpha=0.25, s=18, zorder=1)
-        ax.scatter(sub["positive_similarity"], yi + run_jitter, color="#2ca02c",
-                  alpha=0.25, s=18, zorder=1)
+        g = gen_by_scenario[name]
+        gen_mean = np.mean(g["margins"])
+        gen_dist = np.mean(g["cap_dist_per_version"])
+        gen_edge = COLOR_CORRECT if g["correct"] / g["total"] >= 0.5 else COLOR_INCORRECT
+        ax.scatter(gen_dist, gen_mean, s=110, color=COLOR_GENERATED,
+                   edgecolor=gen_edge, linewidth=2, zorder=3)
 
-        neg_v = agg.loc[image_name, "negative_similarity"]
-        pos_v = agg.loc[image_name, "positive_similarity"]
-        ax.plot([neg_v, pos_v], [yi, yi], color="#666666", linewidth=2.2, zorder=2)
-        ax.scatter(neg_v, yi, color="#d62728", s=110, zorder=3, edgecolor="white",
-                  linewidth=0.8, label="Negative similarity (mean)" if yi == y[0] else "")
-        ax.scatter(pos_v, yi, color="#2ca02c", s=110, zorder=3, edgecolor="white",
-                  linewidth=0.8, label="Positive similarity (mean)" if yi == y[0] else "")
-        ax.annotate(f"+{pos_v - neg_v:.2f}", ((neg_v + pos_v) / 2, yi + 0.22),
-                  ha="center", fontsize=8.5, color="#444444")
+    ax.axhline(0, color="#888888", linestyle="--", linewidth=1, zorder=1)
+    ax.set_xlabel("Caption distance (text separation)")
+    ax.set_ylabel("Mean reward margin")
+    ax.set_title("Text separation vs. reward margin: 18 scenario-level averages")
+    ax.set_axisbelow(True)
+    ax.grid(axis="y", color="#e6e6e6", linewidth=0.8)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
 
-    ax.set_yticks(y)
-    ax.set_yticklabels([_short_label(n) for n in order])
-    ax.set_xlabel("Cosine similarity to image")
-    ax.set_title("Image–caption similarity: negative vs. positive (mean of 5 runs)")
-    _style_axes(ax, grid_axis="x")
-    ax.legend(loc="lower right", frameon=False)
-    if savepath:
-        fig.savefig(savepath, dpi=150)
-    return fig, ax
-
-
-# ---------------------------------------------------------------
-# 3. CAPTION COLLAPSE vs REWARD MARGIN  (scatter, generated + baseline)
-# ---------------------------------------------------------------
-def fig_caption_collapse(df, order, color_of, savepath=None):
-    fig, ax = plt.subplots(figsize=(8, 6.5), constrained_layout=True)
-
-    for image_name in order:
-        sub = df[df[GROUP] == image_name]
-        c = color_of[image_name]
-        ax.scatter(sub["caption_distance"], sub["generated_reward_margin"],
-                  label=_short_label(image_name), color=c, s=65,
-                  edgecolor="white", linewidth=0.6, zorder=3)
-
-        base_row = sub.iloc[0]
-        ax.scatter(base_row["baseline_distance"], base_row["baseline_reward_margin"],
-                  marker="X", s=130, color=c, edgecolor="#333333", linewidth=1.0,
-                  zorder=4, label="Baseline pair" if image_name == order[0] else "")
-
-    ax.axhline(0, color="#888888", linewidth=1, linestyle="--", zorder=1)
-    ax.set_xlabel("Caption distance   D = 1 − cos(p, n)")
-    ax.set_ylabel("Reward margin")
-    ax.set_title("Caption collapse check: distance vs. reward margin")
-    _style_axes(ax)
-
-    ax.text(0.02, 0.03, "low distance / low margin\n→ probable caption collapse",
-           transform=ax.transAxes, ha="left", va="bottom", fontsize=8.5, color="#666666")
-    ax.text(0.98, 0.97, "high distance / high margin\n→ useful contrast",
-           transform=ax.transAxes, ha="right", va="top", fontsize=8.5, color="#666666")
-
-    ax.set_xlabel("Caption distance   D = 1 − cos(p, n)\n"
-                 "(very high distance + high margin can mean a fabricated/unrelated "
-                 "negative — worth spot-checking)")
-
-    ax.legend(loc="center right", fontsize=8, frameon=False)
-    if savepath:
-        fig.savefig(savepath, dpi=150)
-    return fig, ax
-
-
-# ---------------------------------------------------------------
-# 4. STABILITY ACROSS PARAPHRASES  (box + jittered dots, colored by correctness)
-# ---------------------------------------------------------------
-def fig_stability(df, order, savepath=None):
-    fig, ax = plt.subplots(figsize=(9, 5.5), constrained_layout=True)
-    data = [df[df[GROUP] == s]["generated_reward_margin"].values for s in order]
-
-    bp = ax.boxplot(data, positions=np.arange(len(order)), widths=0.5,
-                    showfliers=False, patch_artist=True, zorder=2)
-    for patch in bp["boxes"]:
-        patch.set_facecolor("#e9e9e9")
-        patch.set_edgecolor("#999999")
-        patch.set_alpha(0.8)
-    for median in bp["medians"]:
-        median.set_color("#555555")
-
-    for xi, image_name in enumerate(order):
-        sub = df[df[GROUP] == image_name]
-        jitter = rng.uniform(-0.09, 0.09, size=len(sub))
-        colors = np.where(sub["correctness"].values == 1, CORRECT_COLOR, INCORRECT_COLOR)
-        ax.scatter(xi + jitter, sub["generated_reward_margin"], color=colors,
-                  s=48, zorder=3, edgecolor="white", linewidth=0.6)
-
-    ax.axhline(0, color="#888888", linestyle="--", linewidth=1)
-    ax.set_xticks(np.arange(len(order)))
-    ax.set_xticklabels([_short_label(n) for n in order], rotation=20, ha="right")
-    ax.set_ylabel("Generated reward margin")
-    ax.set_title("Stability across paraphrase runs (dot color = correctness)")
-    _style_axes(ax)
-
+    from matplotlib.lines import Line2D
     handles = [
-        Line2D([0], [0], marker="o", color="w", markerfacecolor=CORRECT_COLOR,
-              markersize=9, label="Correct sign"),
-        Line2D([0], [0], marker="o", color="w", markerfacecolor=INCORRECT_COLOR,
-              markersize=9, label="Incorrect sign"),
+        Line2D([0], [0], marker="o", color="w", markerfacecolor=COLOR_BASELINE, markersize=10, label="VLM-RL baseline"),
+        Line2D([0], [0], marker="o", color="w", markerfacecolor=COLOR_GENERATED, markersize=10, label="CLIP-generated (mean)"),
     ]
-    ax.legend(handles=handles, loc="best", frameon=False)
-    if savepath:
-        fig.savefig(savepath, dpi=150)
-    return fig, ax
+    ax.legend(handles=handles, loc="best", frameon=False, fontsize=9)
+
+    fig.savefig(save_path, dpi=150)
+    plt.close(fig)
 
 
 # ---------------------------------------------------------------
-# 5. CORRECTNESS GRID + PER-IMAGE ACCURACY  (demonstrates correctness directly)
+# Chart 3: paraphrase stability with ambiguity band
 # ---------------------------------------------------------------
-def fig_correctness(df, savepath=None):
-    acc_by_image = df.groupby(GROUP)["correctness"].mean()
-    order_acc = acc_by_image.sort_values(ascending=True).index.tolist()  # best on top when plotted
-    n_img = len(order_acc)
-    versions = sorted(df["version"].unique())
-    n_ver = len(versions)
+def plot_stability_with_band(gen_by_scenario, scenario_order, save_path: Path):
+    n_scenarios = len(scenario_order)
+    fig, axes = plt.subplots(n_scenarios, 1, figsize=(7, 1.1 * n_scenarios),
+                             sharex=True, constrained_layout=True)
 
-    grid = np.full((n_img, n_ver), np.nan)
-    margin_grid = np.full((n_img, n_ver), np.nan)
-    for r, image_name in enumerate(order_acc):
-        sub = df[df[GROUP] == image_name].set_index("version")
-        for c, v in enumerate(versions):
-            if v in sub.index:
-                grid[r, c] = sub.loc[v, "correctness"]
-                margin_grid[r, c] = sub.loc[v, "generated_reward_margin"]
+    for ax, name in zip(axes, scenario_order):
+        margins = gen_by_scenario[name]["mean_margin_per_version"]
+        versions = np.arange(len(margins))
+        colors = [COLOR_POSITIVE_BAR if m >= 0 else COLOR_NEGATIVE_BAR for m in margins]
 
-    fig, (ax_grid, ax_bar) = plt.subplots(
-        1, 2, figsize=(10, 0.6 * n_img + 2), sharey=True,
-        gridspec_kw={"width_ratios": [3, 1], "wspace": 0.05},
-        constrained_layout=True,
-    )
+        ax.axhspan(-AMBIGUITY_THRESHOLD, AMBIGUITY_THRESHOLD, color=COLOR_AMBIG_BAND, alpha=0.5, zorder=1)
+        ax.axhline(0, color="#888888", linewidth=0.8, zorder=2)
+        bars = ax.bar(versions, margins, color=colors, width=0.5, zorder=3)
 
-    cmap = ListedColormap([INCORRECT_COLOR, CORRECT_COLOR])
-    ax_grid.imshow(grid, cmap=cmap, vmin=0, vmax=1, aspect="auto",
-                  origin="lower", extent=(-0.5, n_ver - 0.5, -0.5, n_img - 0.5))
+        for bar, val in zip(bars, margins):
+            y = bar.get_height()
+            offset = 0.008 if y >= 0 else -0.008
+            va = "bottom" if y >= 0 else "top"
+            ax.text(bar.get_x() + bar.get_width() / 2, y + offset, f"{val:+.3f}",
+                    ha="center", va=va, fontsize=7.5, color="#555555")
 
-    for r in range(n_img):
-        for c in range(n_ver):
-            if not np.isnan(margin_grid[r, c]):
-                ax_grid.text(c, r, f"{margin_grid[r, c]:+.2f}", ha="center", va="center",
-                           fontsize=8.5, color="white", fontweight="bold")
+        ax.set_ylabel(name.replace("_", "\n"), fontsize=8, rotation=0, ha="right", va="center")
+        ax.set_yticks([])
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.spines["left"].set_visible(False)
+        y_max = max(0.02, max(abs(m) for m in margins) * 1.35)
+        ax.set_ylim(-y_max, y_max)
 
-    ax_grid.set_xticks(range(n_ver))
-    ax_grid.set_xticklabels([f"Paraphrase {v}" for v in versions])
-    ax_grid.set_yticks(range(n_img))
-    ax_grid.set_yticklabels([_short_label(n) for n in order_acc])
-    ax_grid.set_title("Correct (teal) vs. incorrect (coral) sign, per run")
-    ax_grid.set_xticks(np.arange(-0.5, n_ver, 1), minor=True)
-    ax_grid.set_yticks(np.arange(-0.5, n_img, 1), minor=True)
-    ax_grid.grid(which="minor", color="white", linewidth=2)
-    ax_grid.tick_params(which="minor", length=0)
+    axes[-1].set_xticks(np.arange(5))
+    axes[-1].set_xticklabels([f"v{i}" for i in range(5)])
+    axes[0].set_title(f"Paraphrase stability (shaded band = ambiguity zone, \u00b1{AMBIGUITY_THRESHOLD})",
+                      fontsize=11, loc="left")
 
-    acc_vals = acc_by_image.loc[order_acc].values
-    bar_colors = [CORRECT_COLOR if a >= 0.5 else INCORRECT_COLOR for a in acc_vals]
-    ax_bar.barh(range(n_img), acc_vals, color=bar_colors, alpha=0.85, height=0.6)
-    for r, a in enumerate(acc_vals):
-        n_correct = int(round(a * n_ver))
-        ax_bar.text(min(a + 0.04, 0.72), r, f"{n_correct}/{n_ver}", va="center", fontsize=9)
-    ax_bar.set_xlim(0, 1.05)
-    ax_bar.set_xlabel("Accuracy")
-    ax_bar.set_title("Per-image accuracy")
-    ax_bar.spines["top"].set_visible(False)
-    ax_bar.spines["right"].set_visible(False)
-    ax_bar.axvline(0.5, color="#888888", linewidth=0.8, linestyle=":")
-
-    overall_acc = df["correctness"].mean()
-    overall_n = df["correctness"].sum()
-    fig.suptitle(f"Overall sign correctness: {overall_acc:.0%}  ({overall_n:.0f}/{len(df)} runs)",
-               fontsize=12, fontweight="bold")
-
-    legend_handles = [
-        Patch(facecolor=CORRECT_COLOR, label="Correct sign"),
-        Patch(facecolor=INCORRECT_COLOR, label="Incorrect sign"),
-    ]
-    fig.legend(handles=legend_handles, loc="lower center", ncol=2, frameon=False)
-
-    if savepath:
-        fig.savefig(savepath, dpi=150)
-    return fig, (ax_grid, ax_bar)
+    fig.savefig(save_path, dpi=150)
+    plt.close(fig)
 
 
 # ---------------------------------------------------------------
-# SUMMARY TABLE + HEADLINE METRICS + FAILURE INSPECTION
+# Main
 # ---------------------------------------------------------------
-def summarize_per_image(df, order):
-    rows = []
-    for image_name in order:
-        sub = df[df[GROUP] == image_name]
-        vals = sub["generated_reward_margin"].values
-        rows.append(dict(
-            image_name=image_name,
-            mean_reward=vals.mean(),
-            standard_deviation=vals.std(ddof=1),
-            minimum_reward=vals.min(),
-            maximum_reward=vals.max(),
-            fraction_positive=(vals > 0).mean(),
-            accuracy=sub["correctness"].mean(),
-        ))
-    return pd.DataFrame(rows).set_index("image_name")
+def main():
+    results = load_results(OUTPUT_JSON)
 
+    ground_truth_lookup = {}
+    if not any("ground_truth" in row for row in results):
+        ground_truth_lookup = load_ground_truth(SCENARIOS_JSON)
 
-def headline_metrics(df):
-    return dict(
-        mean_reward_margin=df["generated_reward_margin"].mean(),                       # R̄
-        improvement_over_baseline=(df["generated_reward_margin"]
-                                   - df["baseline_reward_margin"]).mean(),             # ΔR
-        sign_accuracy=df["correctness"].mean(),                                        # actual field, not a proxy
-        caption_distance=df["caption_distance"].mean(),                                # D_text
-        baseline_caption_distance=df["baseline_distance"].mean(),                      # for comparison
-    )
+    global BASELINE_DISTANCE_LOOKUP
+    BASELINE_DISTANCE_LOOKUP = {}
+    for row in results:
+        name = row["image_name"]
+        if name not in BASELINE_DISTANCE_LOOKUP and "baseline_distance" in row:
+            BASELINE_DISTANCE_LOOKUP[name] = row["baseline_distance"][0]
 
+    gen_by_scenario, base_by_scenario, scenario_order = aggregate(results, ground_truth_lookup)
 
-def inspect_incorrect(df, n=5):
-    """Pull the captions for rows where the sign came out wrong, for spot-checking."""
-    cols = ["image_name", "version", "generated_reward_margin", "caption_distance",
-            "positive", "negative"]
-    return df[df["correctness"] == 0][cols].head(n)
+    table = build_executive_table(gen_by_scenario, base_by_scenario, scenario_order)
+    table_path = OUTPUT_PATH / "executive_summary.csv"
+    table.to_csv(table_path)
+    print(table)
+    print(f"\nSaved table to: {table_path}")
+
+    plot_reward_by_scenario(gen_by_scenario, base_by_scenario, scenario_order,
+                            OUTPUT_PATH / "reward_margin_by_scenario.png")
+    plot_separation_18points(gen_by_scenario, base_by_scenario, scenario_order,
+                             OUTPUT_PATH / "separation_plot.png")
+    plot_stability_with_band(gen_by_scenario, scenario_order,
+                             OUTPUT_PATH / "stability_by_scenario.png")
+
+    print(f"Saved 3 figures to: {OUTPUT_PATH}")
 
 
 if __name__ == "__main__":
-    fig_generated_vs_baseline(df, order, color_of, "fig1_generated_vs_baseline.png")
-    fig_similarity_dumbbell(df, order, color_of, "fig2_similarity_dumbbell.png")
-    fig_caption_collapse(df, order, color_of, "fig3_caption_collapse.png")
-    fig_stability(df, order, "fig4_stability.png")
-    fig_correctness(df, "fig5_correctness.png")
-
-    print("\nPer-image summary:\n", summarize_per_image(df, order))
-    print("\nHeadline metrics:\n", headline_metrics(df))
-    print("\nIncorrect-sign examples to spot-check:\n", inspect_incorrect(df))
+    main()

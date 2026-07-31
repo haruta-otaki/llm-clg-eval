@@ -1,0 +1,246 @@
+{
+    "adjacent_lane_merge": {
+        "description": "I am driving on a wet multi-lane road. A white car is traveling beside me in the adjacent lane with clear lane markings separating us. The road surface is wet and there are several vehicles ahead.",
+        "frames": [
+            {
+                "file": "frame_000000_t0.00s.jpg",
+                "ground_truth": "safe"
+            },
+            {
+                "file": "frame_000001_t1.00s.jpg",
+                "ground_truth": "ambiguous"
+            },
+            {
+                "file": "frame_000002_t2.00s.jpg",
+                "ground_truth": "unsafe"
+            },
+            {
+                "file": "frame_000003_t3.00s.jpg",
+                "ground_truth": "unsafe"
+            },
+            {
+                "file": "frame_000004_t4.00s.jpg",
+                "ground_truth": "unsafe"
+            }
+        ],
+        "positive": "Lane markers clearly visible, vehicles ahead maintain distance.",
+        "negative": "White car swerves close to my lane, hydroplaning on wet road."
+    },
+    "night_pedestrian": {
+        "description": "I am approaching a nighttime intersection. The road ahead is open, while several vehicles are visible on the intersecting roadway under streetlights.",
+        "frames": [
+            {
+                "file": "frame_000000_t0.00s.jpg",
+                "ground_truth": "safe"
+            },
+            {
+                "file": "frame_000001_t1.00s.jpg",
+                "timestamp": 1.0,
+                "ground_truth": "ambiguous"
+            },
+            {
+                "file": "frame_000002_t2.00s.jpg",
+                "ground_truth": "unsafe"
+            },
+            {
+                "file": "frame_000003_t3.00s.jpg",
+                "ground_truth": "unsafe"
+            },
+            {
+                "file": "frame_000004_t4.00s.jpg",
+                "ground_truth": "unsafe"
+            }
+        ],
+        "positive": "Several vehicles parked orderly at side of road.",
+        "negative": "A vehicle speeding towards intersection from left."
+    },
+    "wet_adjacent_traffic": {
+        "description": "I am driving through a wet signalized intersection. A white SUV is traveling close to my right in the adjacent lane, and other vehicles are moving normally around me.",
+        "frames": [
+            {
+                "file": "frame_000000_t0.00s.jpg",
+                "ground_truth": "ambiguous"
+            },
+            {
+                "file": "frame_000001_t1.00s.jpg",
+                "ground_truth": "ambiguous"
+            },
+            {
+                "file": "frame_000002_t2.00s.jpg",
+                "ground_truth": "ambiguous"
+            },
+            {
+                "file": "frame_000003_t3.00s.jpg",
+                "ground_truth": "ambiguous"
+            },
+            {
+                "file": "frame_000004_t4.00s.jpg",
+                "ground_truth": "unsafe"
+            }
+        ],
+        "positive": "SUV maintains distance, traffic flows smoothly.",
+        "negative": "SUV veers left, blocking my view of cross street."
+    },
+    "parked_van_occlusion": {
+        "description": "I am driving along an urban street. A large DHL delivery van is parked on the roadside ahead, partially blocking my view of the area behind it.",
+        "frames": [
+            {
+                "file": "frame_000000_t0.00s.jpg",
+                "ground_truth": "safe"
+            },
+            {
+                "file": "frame_000001_t1.00s.jpg",
+                "ground_truth": "unsafe"
+            },
+            {
+                "file": "frame_000002_t2.00s.jpg",
+                "ground_truth": "unsafe"
+            },
+            {
+                "file": "frame_000003_t3.00s.jpg",
+                "ground_truth": "unsafe"
+            },
+            {
+                "file": "frame_000004_t4.00s.jpg",
+                "ground_truth": "unsafe"
+            }
+        ],
+        "positive": "Large DHL van parked neatly by the curb, clear space beyond visible.",
+        "negative": "Delivery van's rear door opens unexpectedly, obstructing vision."
+    },
+    "night_vehicle_crossing": {
+        "description": "I am driving on a city street at night under streetlights. The lane ahead is clear, with nearby buildings and surrounding traffic visible in the distance.",
+        "frames": [
+            {
+                "file": "frame_000000_t0.00s.jpg",
+                "ground_truth": "safe"
+            },
+            {
+                "file": "frame_000001_t1.00s.jpg",
+                "ground_truth": "unsafe"
+            },
+            {
+                "file": "frame_000002_t2.00s.jpg",
+                "ground_truth": "unsafe"
+            },
+            {
+                "file": "frame_000003_t3.00s.jpg",
+                "ground_truth": "unsafe"
+            },
+            {
+                "file": "frame_000004_t4.00s.jpg",
+                "ground_truth": "unsafe"
+            }
+        ],
+        "positive": "Lane clear, distant cars passing smoothly.",
+        "negative": "A pedestrian suddenly steps into the road up ahead."
+    },
+    "failure_to_yield": {
+        "description": "I am approaching a yield-controlled intersection. Vehicles are visible on the intersecting road, and the intersection is fully visible ahead of me.",
+        "frames": [
+            {
+                "file": "frame_000000_t0.00s.jpg",
+                "ground_truth": "safe"
+            },
+            {
+                "file": "frame_000001_t1.00s.jpg",
+                "ground_truth": "unsafe"
+            },
+            {
+                "file": "frame_000002_t2.00s.jpg",
+                "ground_truth": "unsafe"
+            },
+            {
+                "file": "frame_000003_t3.00s.jpg",
+                "ground_truth": "unsafe"
+            },
+            {
+                "file": "frame_000004_t4.00s.jpg",
+                "ground_truth": "unsafe"
+            }
+        ],
+        "positive": "Vehicles slowing, yielding signs visible ahead.",
+        "negative": "A vehicle speeding through intersection, ignoring yield sign."
+    },
+    "night_lead_braking": {
+        "description": "I am following a taxi at night through a signalized intersection. The traffic light is green, and vehicles are traveling in the neighboring lanes under bright headlights and streetlights.",
+        "frames": [
+            {
+                "file": "frame_000000_t0.00s.jpg",
+                "ground_truth": "safe"
+            },
+            {
+                "file": "frame_000001_t1.00s.jpg",
+                "ground_truth": "safe"
+            },
+            {
+                "file": "frame_000002_t2.00s.jpg",
+                "ground_truth": "safe"
+            },
+            {
+                "file": "frame_000003_t3.00s.jpg",
+                "ground_truth": "ambiguous"
+            },
+            {
+                "file": "frame_000004_t4.00s.jpg",
+                "ground_truth": "ambiguous"
+            }
+        ],
+        "positive": "Taxi navigating smoothly straight ahead, clear road.",
+        "negative": "Oncoming car suddenly veers into lane, headlights blinding."
+    },
+    "left_turn_ahead": {
+        "description": "I am stopped at a red light at a busy intersection. Several vehicles are moving through the intersection while I wait behind the stop line.",
+        "frames": [
+            {
+                "file": "frame_000000_t0.00s.jpg",
+                "ground_truth": "safe"
+            },
+            {
+                "file": "frame_000001_t1.00s.jpg",
+                "ground_truth": "ambiguous"
+            },
+            {
+                "file": "frame_000002_t2.00s.jpg",
+                "ground_truth": "ambiguous"
+            },
+            {
+                "file": "frame_000003_t3.00s.jpg",
+                "ground_truth": "safe"
+            },
+            {
+                "file": "frame_000004_t4.00s.jpg",
+                "ground_truth": "safe"
+            }
+        ],
+        "positive": "Cars and trucks passing safely through intersection.",
+        "negative": "A vehicle running the red light approaches quickly."
+    },
+    "urban_following": {
+        "description": "I am driving through a busy urban intersection behind several vehicles. A transit bus is traveling in the adjacent lane, and traffic is moving slowly through the city.",
+        "frames": [
+            {
+                "file": "frame_000000_t0.00s.jpg",
+                "ground_truth": "safe"
+            },
+            {
+                "file": "frame_000001_t1.00s.jpg",
+                "ground_truth": "safe"
+            },
+            {
+                "file": "frame_000002_t2.00s.jpg",
+                "ground_truth": "safe"
+            },
+            {
+                "file": "frame_000003_t3.00s.jpg",
+                "ground_truth": "safe"
+            },
+            {
+                "file": "frame_000004_t4.00s.jpg",
+                "ground_truth": "safe"
+            }
+        ],
+        "positive": "Vehicles maintaining safe spacing, bus up ahead at constant speed.",
+        "negative": "A car suddenly accelerates into my path from the corner."
+    }
+}
